@@ -6,11 +6,11 @@
   <meta name="theme-color" content="#0c1714" />
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" href="./icon-192.png" />
-  <title>Wichtel-Sprung – PWA v6</title>
+  <title>Wichtel-Sprung – PWA v7</title>
   <style>
     :root {
       --bg: #0c1714;
-      --panel: rgba(21, 38, 34, 0.78);
+      --panel: rgba(21, 38, 34, 0.8);
       --accent: #f4c95d;
       --text: #f5efe6;
     }
@@ -66,12 +66,17 @@
       border: 1px solid rgba(255,255,255,0.12);
       pointer-events: auto;
     }
+    .hud-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
     .hud button {
       background: #25443d;
       color: var(--text);
       border: 1px solid rgba(255,255,255,0.2);
       border-radius: 6px;
-      padding: 5px 12px;
+      padding: 5px 11px;
       font-size: 13px;
       font-weight: 600;
       cursor: pointer;
@@ -126,47 +131,167 @@
       border-color: rgba(255, 210, 200, 0.58);
       font-size: 28px;
     }
-    .msg {
-      position: absolute;
+
+    /* Start-Auswahl & Gewinn-Overlay */
+    .overlay {
+      position: fixed;
       inset: 0;
       z-index: 20;
       display: none;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      background: rgba(10, 20, 18, 0.82);
-      gap: 12px;
+      background: rgba(10, 20, 18, 0.86);
+      gap: 16px;
       text-align: center;
-      padding: 16px;
-      backdrop-filter: blur(3px);
+      padding: 20px;
+      backdrop-filter: blur(4px);
     }
-    .msg.show { display: flex; }
-    .msg h2 { margin: 0; color: var(--accent); font-size: 28px; }
-    .msg button {
+    .overlay.show { display: flex; }
+    .overlay h2 { margin: 0; color: var(--accent); font-size: 26px; }
+    .overlay p { margin: 0; color: var(--text); opacity: 0.9; font-size: 14px; }
+    .char-grid {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .char-card {
+      width: 170px;
+      padding: 14px 12px;
+      border-radius: 14px;
+      background: rgba(28, 52, 46, 0.85);
+      border: 2px solid rgba(255, 255, 255, 0.16);
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      transition: transform 0.14s ease, border-color 0.14s ease;
+    }
+    .char-card:hover, .char-card.selected {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+      background: rgba(40, 72, 63, 0.95);
+    }
+    .char-card canvas {
+      position: static;
+      width: 72px;
+      height: 72px;
+      object-fit: contain;
+    }
+    .char-title { font-weight: 700; font-size: 15px; }
+    .char-sub { font-size: 12px; opacity: 0.78; }
+    .primary-btn {
       background: #d63638;
       color: #fff;
       border: none;
-      padding: 10px 22px;
-      border-radius: 8px;
+      padding: 11px 24px;
+      border-radius: 9px;
       font-size: 16px;
       font-weight: 700;
       cursor: pointer;
     }
+
+    /* Toast-Hinweis bei Tee-Treffer */
+    .toast {
+      position: fixed;
+      top: 64px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      z-index: 15;
+      background: rgba(158, 56, 36, 0.92);
+      border: 1px solid rgba(255, 225, 205, 0.45);
+      color: #fff6e5;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+      white-space: nowrap;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Hochformat-Blocker */
+    .rotate-guard {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 99;
+      background: #0c1714;
+      color: var(--text);
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 28px;
+      text-align: center;
+    }
+    .rotate-icon {
+      font-size: 52px;
+      animation: tiltPhone 1.8s ease-in-out infinite;
+    }
+    @keyframes tiltPhone {
+      0%, 100% { transform: rotate(0deg); }
+      50% { transform: rotate(-90deg); }
+    }
+    @media (orientation: portrait) {
+      .rotate-guard { display: flex; }
+      .wrap, .hud, .touch-controls, .overlay, .toast { display: none !important; }
+    }
   </style>
 </head>
 <body>
+  <div class="rotate-guard" aria-live="polite">
+    <div class="rotate-icon">📱</div>
+    <h2>Bitte Gerät drehen</h2>
+    <p>Wichtel-Sprung ist für das <strong>Querformat (Landscape)</strong> gemacht, damit Spielfeld und Steuerung entspannt passen.</p>
+  </div>
+
   <div class="wrap">
     <div class="canvas-box">
       <canvas id="game"></canvas>
+
       <div class="hud">
         <div>Level 1: <strong>Langes Regalbrett</strong></div>
         <div id="statusText">Im Sack: 0 | Am Baum: 0 / 5</div>
-        <button id="restartBtn" type="button">Neustart</button>
+        <div class="hud-actions">
+          <button id="charBtn" type="button">Wichtel</button>
+          <button id="restartBtn" type="button">Neustart</button>
+        </div>
       </div>
-      <div class="msg" id="winOverlay">
+
+      <div class="toast" id="teaToast">Uups – nasser Tee! Ungesicherte Sachen fallen raus …</div>
+
+      <div class="overlay show" id="startOverlay">
+        <h2>Wer soll heute springen?</h2>
+        <p>Beide ohne Bart, mit freundlichem Gesicht – und mit Geschenkesack auf dem Rücken.</p>
+        <div class="char-grid">
+          <button class="char-card selected" data-variant="girl" type="button">
+            <canvas id="previewGirl" width="72" height="72"></canvas>
+            <span class="char-title">Wichtel-Mädchen</span>
+            <span class="char-sub">Zöpfe &amp; Schleife</span>
+          </button>
+          <button class="char-card" data-variant="boy" type="button">
+            <canvas id="previewBoy" width="72" height="72"></canvas>
+            <span class="char-title">Wichtel-Junge</span>
+            <span class="char-sub">Zipfelmütze &amp; Strubbelhaar</span>
+          </button>
+        </div>
+        <button class="primary-btn" id="startGameBtn" type="button">Los geht’s</button>
+      </div>
+
+      <div class="overlay" id="winOverlay">
         <h2>Alle Geschenke am Baum!</h2>
         <p id="winDetails">Der Wichtel hat es geschafft.</p>
-        <button id="playAgainBtn" type="button">Nochmal spielen</button>
+        <button class="primary-btn" id="playAgainBtn" type="button">Nochmal spielen</button>
       </div>
     </div>
 
@@ -186,8 +311,10 @@
       const canvas = document.getElementById('game');
       const ctx = canvas.getContext('2d');
       const statusText = document.getElementById('statusText');
+      const startOverlay = document.getElementById('startOverlay');
       const winOverlay = document.getElementById('winOverlay');
       const winDetails = document.getElementById('winDetails');
+      const teaToast = document.getElementById('teaToast');
 
       const TILE = 48;
       const VIEW_W = 16 * TILE;
@@ -277,6 +404,9 @@
         ]
       };
 
+      let selectedVariant = 'girl';
+      let gameStarted = false;
+
       const player = {
         x: level.spawn.x,
         y: level.spawn.y,
@@ -296,6 +426,11 @@
         sackPop: 0
       };
 
+      // Zustände für Tee-Treffer-Animation & Baum-Abschluss-Animation
+      let teaHitState = null; // { timer, duration, x, y, droppedItems }
+      let treeAnimState = null; // { timer, duration, items, overlayShown }
+      let toastTimeout = null;
+
       let cameraX = 0;
       let won = false;
       let deaths = 0;
@@ -312,6 +447,13 @@
         speed: 14 + Math.random() * 22,
         drift: Math.random() * Math.PI * 2
       }));
+
+      function showToast(msg) {
+        teaToast.textContent = msg;
+        teaToast.classList.add('show');
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => teaToast.classList.remove('show'), 1500);
+      }
 
       function triggerShake(intensity = 3, duration = 0.1) {
         shakeIntensity = Math.max(shakeIntensity, intensity);
@@ -365,27 +507,85 @@
         statusText.textContent = `Im Sack: ${c.carried} | Am Baum: ${c.delivered} / ${level.items.length}`;
       }
 
+      function startTeaHitSequence() {
+        if (teaHitState) return;
+        deaths++;
+        triggerShake(4.5, 0.18);
+        flashAlpha = 0.42;
+
+        const dropped = [];
+        level.items.forEach((it, idx) => {
+          if (it.status === 'carried') {
+            it.status = 'world';
+            const angle = -Math.PI * 0.8 + idx * 0.45;
+            dropped.push({
+              kind: it.kind,
+              color: it.color,
+              x: player.x + player.w / 2,
+              y: player.y + 8,
+              vx: Math.cos(angle) * (110 + idx * 25),
+              vy: -240 - idx * 35
+            });
+          }
+        });
+
+        spawnParticles(player.x + player.w / 2, player.y + player.h, 16, {
+          color: '#ff9b6a',
+          speedMin: 40,
+          speedMax: 135,
+          gravity: 240,
+          angleMin: Math.PI * 1.1,
+          angleMax: Math.PI * 1.9
+        });
+
+        showToast(
+          dropped.length > 0
+            ? `Nasser Tee! ${dropped.length} Sache${dropped.length === 1 ? '' : 'n'} aus dem Sack gepurzelt.`
+            : 'Nasser Tee! Kurze Pause zum Trocknen …'
+        );
+
+        teaHitState = {
+          timer: 0,
+          duration: 1.05,
+          dropped
+        };
+      }
+
+      function startTreeFinishAnimation(itemsToAnimate) {
+        if (treeAnimState) return;
+        const spots = [
+          { dx: 24, dy: 44 }, { dx: 46, dy: 62 }, { dx: 22, dy: 80 }, { dx: 42, dy: 84 }, { dx: 34, dy: 30 }
+        ];
+        const animItems = itemsToAnimate.map((it, i) => {
+          const sp = spots[i % spots.length];
+          return {
+            item: it,
+            startX: player.x + player.w / 2,
+            startY: player.y + 6,
+            targetX: level.tree.x + sp.dx,
+            targetY: level.tree.y + sp.dy,
+            delay: i * 0.16,
+            done: false
+          };
+        });
+        treeAnimState = {
+          timer: 0,
+          duration: 1.65 + animItems.length * 0.16,
+          animItems,
+          overlayShown: false
+        };
+      }
+
       function resetRun(fullReset = false) {
         if (fullReset) {
           level.items.forEach(it => it.status = 'world');
           won = false;
           deaths = 0;
           cameraX = 0;
+          teaHitState = null;
+          treeAnimState = null;
           winOverlay.classList.remove('show');
           particles.length = 0;
-        } else {
-          deaths++;
-          triggerShake(4.5, 0.16);
-          flashAlpha = 0.45;
-          spawnParticles(player.x + player.w / 2, player.y + player.h / 2, 14, {
-            color: '#f08a5d',
-            speedMin: 40,
-            speedMax: 130,
-            gravity: 220
-          });
-          level.items.forEach(it => {
-            if (it.status === 'carried') it.status = 'world';
-          });
         }
         player.x = level.spawn.x;
         player.y = level.spawn.y;
@@ -401,6 +601,22 @@
         updateHUD();
       }
 
+      // Charakter-Auswahl
+      document.querySelectorAll('.char-card').forEach(card => {
+        card.addEventListener('click', () => {
+          document.querySelectorAll('.char-card').forEach(c => c.classList.remove('selected'));
+          card.classList.add('selected');
+          selectedVariant = card.dataset.variant;
+        });
+      });
+      document.getElementById('startGameBtn').addEventListener('click', () => {
+        gameStarted = true;
+        startOverlay.classList.remove('show');
+      });
+      document.getElementById('charBtn').addEventListener('click', () => {
+        gameStarted = false;
+        startOverlay.classList.add('show');
+      });
       document.getElementById('restartBtn').addEventListener('click', () => resetRun(true));
       document.getElementById('playAgainBtn').addEventListener('click', () => resetRun(true));
 
@@ -429,6 +645,62 @@
 
         if (shakeTime > 0) shakeTime = Math.max(0, shakeTime - dt);
         if (flashAlpha > 0) flashAlpha = Math.max(0, flashAlpha - dt * 2.2);
+
+        if (!gameStarted) return;
+
+        // Laufende Baum-Abschluss-Animation
+        if (treeAnimState) {
+          treeAnimState.timer += dt;
+          for (const entry of treeAnimState.animItems) {
+            const t = Math.max(0, Math.min(1, (treeAnimState.timer - entry.delay) / 0.55));
+            if (t >= 1 && !entry.done) {
+              entry.done = true;
+              entry.item.status = 'delivered';
+              spawnParticles(entry.targetX, entry.targetY, 10, {
+                color: '#f4c95d',
+                speedMin: 30,
+                speedMax: 95,
+                gravity: 60
+              });
+              updateHUD();
+            }
+          }
+          if (treeAnimState.timer >= treeAnimState.duration && !treeAnimState.overlayShown) {
+            treeAnimState.overlayShown = true;
+            won = true;
+            winDetails.textContent = deaths === 0
+              ? 'Perfekter Lauf ohne Fehlversuch!'
+              : `Geschafft mit ${deaths} Fehlversuch${deaths === 1 ? '' : 'en'}.`;
+            winOverlay.classList.add('show');
+          }
+          return;
+        }
+
+        // Laufende Tee-Treffer-Animation (kein sofortiges Zurücksetzen)
+        if (teaHitState) {
+          teaHitState.timer += dt;
+          for (const d of teaHitState.dropped) {
+            d.vy += 680 * dt;
+            d.x += d.vx * dt;
+            d.y += d.vy * dt;
+          }
+          if (teaHitState.timer >= teaHitState.duration) {
+            teaHitState = null;
+            player.x = level.spawn.x;
+            player.y = level.spawn.y;
+            player.vx = 0;
+            player.vy = 0;
+            player.scaleX = 1.15;
+            player.scaleY = 0.85;
+            level.platforms.forEach(p => {
+              if (p.type === 'crumbly') { p.state = 'idle'; p.timer = 0; }
+            });
+          }
+          const maxCamX = Math.max(0, WORLD_W - viewW);
+          const targetCamX = Math.max(0, Math.min(maxCamX, player.x + player.w / 2 - viewW * 0.42));
+          cameraX += (targetCamX - cameraX) * Math.min(1, dt * 6);
+          return;
+        }
 
         if (won) return;
 
@@ -572,7 +844,7 @@
 
         for (const h of level.hazards) {
           if (hit(player, h)) {
-            resetRun(false);
+            startTeaHitSequence();
             return;
           }
         }
@@ -596,28 +868,21 @@
         }
 
         if (hit(player, level.tree)) {
-          let changed = false;
-          for (const it of level.items) {
-            if (it.status === 'carried') {
-              it.status = 'delivered';
-              changed = true;
-            }
-          }
-          if (changed) {
+          const carried = level.items.filter(it => it.status === 'carried');
+          if (carried.length > 0) {
             player.sackPop = 0.5;
-            spawnParticles(level.tree.x + 34, level.tree.y + 40, 18, {
-              color: '#f4c95d',
-              speedMin: 40, speedMax: 130,
-              gravity: 80
-            });
             updateHUD();
-          }
-          if (getCounts().delivered === level.items.length) {
-            won = true;
-            winDetails.textContent = deaths === 0
-              ? 'Perfekter Lauf ohne Fehlversuch!'
-              : `Geschafft mit ${deaths} Fehlversuch${deaths === 1 ? '' : 'en'}.`;
-            winOverlay.classList.add('show');
+            if (getCounts().delivered + carried.length >= level.items.length) {
+              startTreeFinishAnimation(carried);
+            } else {
+              carried.forEach(it => it.status = 'delivered');
+              updateHUD();
+              spawnParticles(level.tree.x + 34, level.tree.y + 40, 14, {
+                color: '#f4c95d',
+                speedMin: 40, speedMax: 120,
+                gravity: 80
+              });
+            }
           }
         }
       }
@@ -647,19 +912,16 @@
         const swell = 1 + fill * 0.34 + pop * 0.16;
 
         ctx.save();
-        // Auf dem Rücken des Wichtels (lokal links von der Körpermitte, da facing=+1 nach rechts schaut)
         ctx.translate(-12, -16 - bob);
         ctx.rotate(player.sackSwing);
         ctx.scale(swell, 1 + fill * 0.22 + pop * 0.1);
 
-        // Sichtbare Spitzen der gesammelten Geschenke/Kugeln im Sack
         carriedItems.slice(0, 4).forEach((it, idx) => {
           const ox = -4 + idx * 4.5;
           const oy = -12 - (idx % 2) * 3;
           drawItemShape(it.kind, it.color, ox, oy, 0.42);
         });
 
-        // Jute-Sack
         const sg = ctx.createLinearGradient(-12, -14, 10, 12);
         sg.addColorStop(0, '#c89b63');
         sg.addColorStop(0.6, '#9e703d');
@@ -675,13 +937,11 @@
         ctx.lineWidth = 1.5;
         ctx.stroke();
 
-        // Kordel / Bindung
         ctx.fillStyle = '#d63638';
         ctx.beginPath();
         ctx.roundRect(-7, -12, 13, 4.5, 2);
         ctx.fill();
 
-        // Kleiner goldener Glanz-Akzent bei vollem Sack
         if (count > 0) {
           ctx.fillStyle = '#f4c95d';
           ctx.beginPath();
@@ -691,75 +951,162 @@
         ctx.restore();
       }
 
+      // Wichtel ohne Bart, freundliches Gesicht, Mädchen oder Junge
+      function drawCharacterFigure(targetCtx, variant, opts = {}) {
+        const {
+          facing = 1,
+          scaleX = 1,
+          scaleY = 1,
+          bob = 0,
+          step = 0,
+          hatAngle = 0,
+          carried = [],
+          showSack = true,
+          wobble = 0
+        } = opts;
+
+        targetCtx.save();
+        targetCtx.scale(facing * scaleX, scaleY);
+        if (wobble) targetCtx.rotate(wobble);
+
+        if (showSack) {
+          drawSack(carried, bob, player.sackPop);
+        }
+
+        // Schuhe
+        targetCtx.fillStyle = '#3d2316';
+        targetCtx.beginPath();
+        targetCtx.roundRect(-9 + step, -7, 8, 7, 2);
+        targetCtx.roundRect(1 - step, -7, 8, 7, 2);
+        targetCtx.fill();
+
+        // Mantel / Tunika
+        targetCtx.fillStyle = variant === 'girl' ? '#c93b4b' : '#d63638';
+        targetCtx.beginPath();
+        targetCtx.roundRect(-12, -25 - bob, 24, 20, 6);
+        targetCtx.fill();
+
+        // Gürtel
+        targetCtx.fillStyle = '#3b2418';
+        targetCtx.fillRect(-12, -13 - bob, 24, 4);
+        targetCtx.fillStyle = '#f4c95d';
+        targetCtx.fillRect(2, -14 - bob, 5, 6);
+
+        // Freundliches Gesicht (ohne Bart!)
+        targetCtx.fillStyle = '#f7cfb0';
+        targetCtx.beginPath();
+        targetCtx.arc(0, -25 - bob, 10.5, 0, Math.PI * 2);
+        targetCtx.fill();
+
+        // Wangenröte
+        targetCtx.fillStyle = 'rgba(232, 109, 122, 0.45)';
+        targetCtx.beginPath();
+        targetCtx.ellipse(-4, -22.5 - bob, 2.5, 1.5, 0, 0, Math.PI * 2);
+        targetCtx.ellipse(7.5, -22.5 - bob, 2.5, 1.5, 0, 0, Math.PI * 2);
+        targetCtx.fill();
+
+        // Augen
+        targetCtx.fillStyle = '#241812';
+        targetCtx.beginPath();
+        targetCtx.arc(1.5, -25.5 - bob, 1.7, 0, Math.PI * 2);
+        targetCtx.arc(7.5, -25.5 - bob, 1.7, 0, Math.PI * 2);
+        targetCtx.fill();
+
+        // Kleines Lächeln
+        targetCtx.strokeStyle = '#6b3b2b';
+        targetCtx.lineWidth = 1.5;
+        targetCtx.lineCap = 'round';
+        targetCtx.beginPath();
+        targetCtx.arc(4.5, -23 - bob, 2.8, 0.15 * Math.PI, 0.85 * Math.PI);
+        targetCtx.stroke();
+
+        // Haare je nach Variante
+        if (variant === 'girl') {
+          targetCtx.fillStyle = '#7c4727';
+          // Zöpfe seitlich
+          targetCtx.beginPath();
+          targetCtx.ellipse(-11.5, -22 - bob, 3.6, 6.5, 0.25, 0, Math.PI * 2);
+          targetCtx.fill();
+          // Schleife
+          targetCtx.fillStyle = '#f4c95d';
+          targetCtx.beginPath();
+          targetCtx.arc(-9.5, -27.5 - bob, 2.6, 0, Math.PI * 2);
+          targetCtx.fill();
+        } else {
+          targetCtx.fillStyle = '#8b5732';
+          targetCtx.beginPath();
+          targetCtx.arc(-4, -26 - bob, 4, 0, Math.PI * 2);
+          targetCtx.fill();
+        }
+
+        // Mütze
+        targetCtx.save();
+        targetCtx.translate(0, -31 - bob);
+        targetCtx.rotate(hatAngle);
+        targetCtx.fillStyle = variant === 'girl' ? '#c93b4b' : '#d63638';
+        targetCtx.beginPath();
+        targetCtx.moveTo(-12, 0);
+        targetCtx.quadraticCurveTo(-2, -21, -15, -23);
+        targetCtx.quadraticCurveTo(4, -17, 12, 0);
+        targetCtx.closePath();
+        targetCtx.fill();
+        targetCtx.fillStyle = '#fff6e5';
+        targetCtx.beginPath();
+        targetCtx.roundRect(-13, -3, 26, 5.5, 2.8);
+        targetCtx.fill();
+        targetCtx.beginPath();
+        targetCtx.arc(-15, -23, 3.4, 0, Math.PI * 2);
+        targetCtx.fill();
+        targetCtx.restore();
+
+        targetCtx.restore();
+      }
+
       function drawWichtel(p) {
         const cx = p.x + p.w / 2;
         const bottom = p.y + p.h;
-        const bob = p.onGround && Math.abs(p.vx) > 20 ? Math.abs(Math.sin(p.runTime)) * 2.5 : 0;
+        const isMoving = p.onGround && Math.abs(p.vx) > 20;
+        const bob = isMoving ? Math.abs(Math.sin(p.runTime)) * 2.5 : 0;
+        const step = isMoving ? Math.sin(p.runTime) * 4 : 0;
         const carried = level.items.filter(it => it.status === 'carried');
+        const wobble = teaHitState ? Math.sin(teaHitState.timer * 24) * 0.22 : 0;
 
         ctx.save();
         ctx.translate(cx, bottom);
-        ctx.scale(p.facing * p.scaleX, p.scaleY);
-
-        // Geschenkesack auf dem Rücken
-        drawSack(carried, bob, p.sackPop);
-
-        const step = p.onGround && Math.abs(p.vx) > 20 ? Math.sin(p.runTime) * 4 : 0;
-        ctx.fillStyle = '#3d2316';
-        ctx.beginPath();
-        ctx.roundRect(-9 + step, -7, 8, 7, 2);
-        ctx.roundRect(1 - step, -7, 8, 7, 2);
-        ctx.fill();
-
-        ctx.fillStyle = '#d63638';
-        ctx.beginPath();
-        ctx.roundRect(-12, -25 - bob, 24, 20, 6);
-        ctx.fill();
-        ctx.fillStyle = 'rgba(255,255,255,0.12)';
-        ctx.beginPath();
-        ctx.roundRect(-10, -24 - bob, 8, 16, 4);
-        ctx.fill();
-
-        ctx.fillStyle = '#3b2418';
-        ctx.fillRect(-12, -13 - bob, 24, 4);
-        ctx.fillStyle = '#f4c95d';
-        ctx.fillRect(2, -14 - bob, 5, 6);
-
-        ctx.fillStyle = '#f8f4ec';
-        ctx.beginPath();
-        ctx.arc(0, -24 - bob, 11, 0, Math.PI, false);
-        ctx.fill();
-
-        ctx.fillStyle = '#f2c6a0';
-        ctx.beginPath();
-        ctx.arc(9, -27 - bob, 4.5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = 'rgba(255,255,255,0.45)';
-        ctx.beginPath();
-        ctx.arc(10, -28.5 - bob, 1.4, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.save();
-        ctx.translate(0, -28 - bob);
-        ctx.rotate(p.hatAngle);
-        ctx.fillStyle = '#d63638';
-        ctx.beginPath();
-        ctx.moveTo(-12, 0);
-        ctx.quadraticCurveTo(-2, -22, -16, -24);
-        ctx.quadraticCurveTo(4, -18, 12, 0);
-        ctx.closePath();
-        ctx.fill();
-        ctx.fillStyle = '#fff6e5';
-        ctx.beginPath();
-        ctx.roundRect(-13, -3, 26, 6, 3);
-        ctx.fill();
-        ctx.beginPath();
-        ctx.arc(-16, -24, 3.5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-
+        drawCharacterFigure(ctx, selectedVariant, {
+          facing: p.facing,
+          scaleX: p.scaleX,
+          scaleY: p.scaleY,
+          bob,
+          step,
+          hatAngle: p.hatAngle,
+          carried,
+          showSack: true,
+          wobble
+        });
         ctx.restore();
       }
+
+      // Vorschau-Karten im Start-Overlay zeichnen
+      function drawPreviews() {
+        const gCtx = document.getElementById('previewGirl').getContext('2d');
+        const bCtx = document.getElementById('previewBoy').getContext('2d');
+        gCtx.clearRect(0, 0, 72, 72);
+        bCtx.clearRect(0, 0, 72, 72);
+
+        gCtx.save();
+        gCtx.translate(40, 64);
+        gCtx.scale(1.25, 1.25);
+        drawCharacterFigure(gCtx, 'girl', { showSack: false });
+        gCtx.restore();
+
+        bCtx.save();
+        bCtx.translate(40, 64);
+        bCtx.scale(1.25, 1.25);
+        drawCharacterFigure(bCtx, 'boy', { showSack: false });
+        bCtx.restore();
+      }
+      drawPreviews();
 
       function drawItemShape(kind, color, x, y, s = 1) {
         ctx.save();
@@ -962,7 +1309,7 @@
         const viewW = getLogicViewW();
         ctx.save();
         if (shakeTime > 0) {
-          const s = shakeIntensity * (shakeTime / 0.16);
+          const s = shakeIntensity * (shakeTime / 0.18);
           ctx.translate((Math.random() - 0.5) * s * 2, (Math.random() - 0.5) * s * 2);
         }
 
@@ -1020,6 +1367,26 @@
         for (const it of level.items) {
           if (it.status === 'world') {
             drawItemShape(it.kind, it.color, it.x, it.y + bobT, 1);
+          }
+        }
+
+        // Herauspurzelnde Items bei Tee-Treffer
+        if (teaHitState) {
+          for (const d of teaHitState.dropped) {
+            drawItemShape(d.kind, d.color, d.x, d.y, 0.85);
+          }
+        }
+
+        // Fliegende Items zum Weihnachtsbaum bei Abschluss-Animation
+        if (treeAnimState) {
+          for (const entry of treeAnimState.animItems) {
+            if (entry.done) continue;
+            const rawT = Math.max(0, Math.min(1, (treeAnimState.timer - entry.delay) / 0.55));
+            const ease = 1 - Math.pow(1 - rawT, 3);
+            const arcY = -Math.sin(rawT * Math.PI) * 55;
+            const ix = entry.startX + (entry.targetX - entry.startX) * ease;
+            const iy = entry.startY + (entry.targetY - entry.startY) * ease + arcY;
+            drawItemShape(entry.item.kind, entry.item.color, ix, iy, 0.72 + ease * 0.15);
           }
         }
 
