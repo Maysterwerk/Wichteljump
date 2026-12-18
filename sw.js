@@ -1,4 +1,4 @@
-const CACHE_NAME = 'wichtel-sprung-v5';
+const CACHE_NAME = 'wichtel-sprung-v6';
 const ASSETS = [
   './',
   './index.html',
