@@ -3,7 +3,10 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
-  <title>Wichtel-Sprung – Prototyp Level 1 (v2)</title>
+  <meta name="theme-color" content="#0c1714" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" href="./icon-192.png" />
+  <title>Wichtel-Sprung – PWA v4</title>
   <style>
     :root {
       --bg: #0c1714;
@@ -35,7 +38,7 @@
     }
     .hud {
       width: 100%;
-      max-width: 860px;
+      max-width: 960px;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -58,7 +61,7 @@
     .canvas-box {
       position: relative;
       width: 100%;
-      max-width: 860px;
+      max-width: 960px;
       aspect-ratio: 16 / 9;
       background: #10201c;
       border-radius: 12px;
@@ -73,7 +76,7 @@
     }
     .touch-controls {
       width: 100%;
-      max-width: 860px;
+      max-width: 960px;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -138,8 +141,8 @@
 <body>
   <div class="wrap">
     <div class="hud">
-      <div>Level 1: <strong>Regalbrett</strong></div>
-      <div id="statusText">Im Arm: 0 | Gesichert: 0 / 3</div>
+      <div>Level 1: <strong>Langes Regalbrett</strong></div>
+      <div id="statusText">Im Arm: 0 | Am Baum: 0 / 5</div>
       <button id="restartBtn" type="button">Neustart</button>
     </div>
 
@@ -171,14 +174,15 @@
       const winOverlay = document.getElementById('winOverlay');
       const winDetails = document.getElementById('winDetails');
 
-      // Logisches Grid: 16 x 9 Tiles à 48px = 768 x 432
+      // Sichtbarer Viewport: 16 x 9 Tiles; Weltbreite: 28 Tiles (scrollend)
       const TILE = 48;
-      const WORLD_W = 16 * TILE;
+      const VIEW_W = 16 * TILE;
+      const WORLD_W = 28 * TILE;
       const WORLD_H = 9 * TILE;
 
       function resizeCanvas() {
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        canvas.width = WORLD_W * dpr;
+        canvas.width = VIEW_W * dpr;
         canvas.height = WORLD_H * dpr;
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       }
@@ -223,29 +227,35 @@
         btn.addEventListener('pointerleave', up);
       });
 
-      // Level-Definition
+      // Breites Level (ohne Checkpoints)
       const level = {
-        spawn: { x: 1 * TILE + 8, y: 7 * TILE },
-        tree: { x: 14 * TILE, y: 5.7 * TILE, w: 68, h: 112 },
-        checkpoint: { x: 7.2 * TILE, y: 7 * TILE, w: 28, h: 48, active: false },
+        spawn: { x: 1.2 * TILE, y: 7 * TILE },
+        tree: { x: 25.5 * TILE, y: 5.7 * TILE, w: 68, h: 112 },
         platforms: [
-          { x: 0, y: 8 * TILE, w: 16 * TILE, h: 1 * TILE, type: 'solid' },
-          { x: 2 * TILE, y: 6.3 * TILE, w: 2 * TILE, h: 18, type: 'solid' },
-          { x: 4.7 * TILE, y: 5.4 * TILE, w: 2.2 * TILE, h: 16, type: 'crumbly', state: 'idle', timer: 0 },
-          { x: 8.6 * TILE, y: 7.65 * TILE, w: 1.4 * TILE, h: 16, type: 'spring', bounce: 0 },
-          { x: 10.6 * TILE, y: 5.2 * TILE, w: 2.5 * TILE, h: 18, type: 'solid' }
+          { x: 0, y: 8 * TILE, w: WORLD_W, h: 1 * TILE, type: 'solid' },
+          { x: 2.3 * TILE, y: 6.3 * TILE, w: 2.1 * TILE, h: 18, type: 'solid' },
+          { x: 5.2 * TILE, y: 5.3 * TILE, w: 2.2 * TILE, h: 16, type: 'crumbly', state: 'idle', timer: 0 },
+          { x: 9.8 * TILE, y: 7.65 * TILE, w: 1.35 * TILE, h: 16, type: 'spring', bounce: 0 },
+          { x: 11.8 * TILE, y: 5.5 * TILE, w: 2.4 * TILE, h: 18, type: 'solid' },
+          { x: 15.2 * TILE, y: 4.5 * TILE, w: 2.2 * TILE, h: 16, type: 'crumbly', state: 'idle', timer: 0 },
+          { x: 18.6 * TILE, y: 6.1 * TILE, w: 2.2 * TILE, h: 18, type: 'solid' },
+          { x: 21.8 * TILE, y: 7.65 * TILE, w: 1.35 * TILE, h: 16, type: 'spring', bounce: 0 },
+          { x: 22.8 * TILE, y: 5.2 * TILE, w: 2.0 * TILE, h: 18, type: 'solid' }
         ],
         hazards: [
-          { x: 6.8 * TILE, y: 7.72 * TILE, w: 1.5 * TILE, h: 14, kind: 'tea' }
+          { x: 7.9 * TILE, y: 7.72 * TILE, w: 1.3 * TILE, h: 14, kind: 'tea' },
+          { x: 16.3 * TILE, y: 7.72 * TILE, w: 1.4 * TILE, h: 14, kind: 'tea' },
+          { x: 20.1 * TILE, y: 7.72 * TILE, w: 1.2 * TILE, h: 14, kind: 'tea' }
         ],
         items: [
-          { id: 1, x: 3 * TILE, y: 5.3 * TILE, kind: 'bauble', color: '#e85d75', status: 'world' },
-          { id: 2, x: 5.8 * TILE, y: 4.4 * TILE, kind: 'gift', color: '#f4c95d', status: 'world' },
-          { id: 3, x: 11.8 * TILE, y: 4.2 * TILE, kind: 'bauble', color: '#56c2ff', status: 'world' }
+          { id: 1, x: 3.35 * TILE, y: 5.3 * TILE, kind: 'bauble', color: '#e85d75', status: 'world' },
+          { id: 2, x: 6.3 * TILE, y: 4.3 * TILE, kind: 'gift', color: '#f4c95d', status: 'world' },
+          { id: 3, x: 13.0 * TILE, y: 4.5 * TILE, kind: 'bauble', color: '#56c2ff', status: 'world' },
+          { id: 4, x: 16.3 * TILE, y: 3.5 * TILE, kind: 'gift', color: '#9be564', status: 'world' },
+          { id: 5, x: 23.8 * TILE, y: 4.2 * TILE, kind: 'bauble', color: '#f4c95d', status: 'world' }
         ]
       };
 
-      // Spieler (Wichtel)
       const player = {
         x: level.spawn.x,
         y: level.spawn.y,
@@ -260,23 +270,21 @@
         scaleX: 1,
         scaleY: 1,
         runTime: 0,
-        hatAngle: 0,
-        respawnX: level.spawn.x,
-        respawnY: level.spawn.y
+        hatAngle: 0
       };
 
+      let cameraX = 0;
       let won = false;
       let deaths = 0;
 
-      // Juice: Screen-Shake, Flash & Partikel
+      // Juice
       let shakeTime = 0;
       let shakeIntensity = 0;
       let flashAlpha = 0;
       const particles = [];
 
-      // Schnee-Flocken für das Fenster im Hintergrund
-      const snowflakes = Array.from({ length: 32 }, () => ({
-        x: Math.random() * 220,
+      const snowflakes = Array.from({ length: 48 }, () => ({
+        x: Math.random() * 1400,
         y: Math.random() * 190,
         r: 1 + Math.random() * 1.8,
         speed: 14 + Math.random() * 22,
@@ -322,46 +330,44 @@
       }
 
       function getCounts() {
-        let carried = 0, saved = 0, delivered = 0;
+        let carried = 0, delivered = 0;
         for (const it of level.items) {
           if (it.status === 'carried') carried++;
-          if (it.status === 'saved') saved++;
           if (it.status === 'delivered') delivered++;
         }
-        return { carried, saved, delivered, secured: saved + delivered };
+        return { carried, delivered };
       }
 
       function updateHUD() {
         const c = getCounts();
-        statusText.textContent = `Im Arm: ${c.carried} | Gesichert: ${c.secured} / ${level.items.length}`;
+        statusText.textContent = `Im Arm: ${c.carried} | Am Baum: ${c.delivered} / ${level.items.length}`;
       }
 
-      function respawnAtCheckpoint(fullReset = false) {
+      function resetRun(fullReset = false) {
         if (fullReset) {
-          player.respawnX = level.spawn.x;
-          player.respawnY = level.spawn.y;
-          level.checkpoint.active = false;
           level.items.forEach(it => it.status = 'world');
           won = false;
           deaths = 0;
+          cameraX = 0;
           winOverlay.classList.remove('show');
           particles.length = 0;
         } else {
           deaths++;
           triggerShake(4.5, 0.16);
           flashAlpha = 0.45;
-          spawnParticles(player.x + player.w / 2, player.y + player.h / 2, 12, {
+          spawnParticles(player.x + player.w / 2, player.y + player.h / 2, 14, {
             color: '#f08a5d',
             speedMin: 40,
             speedMax: 130,
             gravity: 220
           });
+          // Ungesicherte Items fallen zurück ins Level
           level.items.forEach(it => {
             if (it.status === 'carried') it.status = 'world';
           });
         }
-        player.x = player.respawnX;
-        player.y = player.respawnY;
+        player.x = level.spawn.x;
+        player.y = level.spawn.y;
         player.vx = 0;
         player.vy = 0;
         player.scaleX = 1;
@@ -372,20 +378,18 @@
         updateHUD();
       }
 
-      document.getElementById('restartBtn').addEventListener('click', () => respawnAtCheckpoint(true));
-      document.getElementById('playAgainBtn').addEventListener('click', () => respawnAtCheckpoint(true));
+      document.getElementById('restartBtn').addEventListener('click', () => resetRun(true));
+      document.getElementById('playAgainBtn').addEventListener('click', () => resetRun(true));
 
       function update(dt) {
-        // Hintergrund-Schnee immer aktualisieren
         for (const s of snowflakes) {
           s.y += s.speed * dt;
           s.x += Math.sin(s.drift + performance.now() * 0.001) * 8 * dt;
-          if (s.y > 190) { s.y = -4; s.x = Math.random() * 220; }
-          if (s.x < 0) s.x = 220;
-          if (s.x > 220) s.x = 0;
+          if (s.y > 190) { s.y = -4; s.x = Math.random() * 1400; }
+          if (s.x < 0) s.x = 1400;
+          if (s.x > 1400) s.x = 0;
         }
 
-        // Partikel aktualisieren
         for (let i = particles.length - 1; i >= 0; i--) {
           const pt = particles[i];
           pt.life -= dt;
@@ -403,11 +407,10 @@
 
         if (won) return;
 
-        const moveSpeed = 245;
+        const moveSpeed = 250;
         const gravity = 1350;
-        const jumpForce = -520;
+        const jumpForce = -525;
 
-        // Horizontale Bewegung
         const dir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
         if (dir !== 0) {
           player.vx = dir * moveSpeed;
@@ -418,7 +421,6 @@
           if (Math.abs(player.vx) < 4) player.vx = 0;
         }
 
-        // Coyote Time & Jump Buffering
         if (player.onGround) player.coyote = 0.1;
         else player.coyote = Math.max(0, player.coyote - dt);
 
@@ -436,7 +438,6 @@
           player.jumpBuffer = 0;
           player.scaleX = 0.82;
           player.scaleY = 1.22;
-          // Staubwölkchen beim Absprung
           spawnParticles(player.x + player.w / 2, player.y + player.h - 2, 6, {
             color: 'rgba(245,239,230,0.75)',
             speedMin: 20, speedMax: 65,
@@ -446,10 +447,8 @@
           });
         }
 
-        // Schwerkraft
         player.vy = Math.min(player.vy + gravity * dt, 780);
 
-        // Kipp-Plattformen aktualisieren
         for (const p of level.platforms) {
           if (p.type === 'crumbly') {
             if (p.state === 'shaking') {
@@ -475,7 +474,7 @@
               }
             } else if (p.state === 'gone') {
               p.timer -= dt;
-              if (p.timer <= 0) { p.state = 'idle'; }
+              if (p.timer <= 0) p.state = 'idle';
             }
           }
           if (p.type === 'spring' && p.bounce > 0) {
@@ -483,11 +482,9 @@
           }
         }
 
-        // X-Bewegung + Wandbegrenzung
         player.x += player.vx * dt;
         player.x = Math.max(0, Math.min(WORLD_W - player.w, player.x));
 
-        // Y-Bewegung + Plattform-Kollision
         const wasOnGround = player.onGround;
         player.onGround = false;
         const prevBottom = player.y + player.h;
@@ -533,15 +530,18 @@
           }
         }
 
-        // Squash & Stretch sanft zurücksetzen
         player.scaleX += (1 - player.scaleX) * Math.min(1, dt * 14);
         player.scaleY += (1 - player.scaleY) * Math.min(1, dt * 14);
         player.hatAngle += ((-player.vx * 0.0012) - player.hatAngle) * Math.min(1, dt * 10);
 
-        // Gefahren (heißer Tee)
+        // Kamera weich nachführen
+        const targetCamX = Math.max(0, Math.min(WORLD_W - VIEW_W, player.x + player.w / 2 - VIEW_W * 0.42));
+        cameraX += (targetCamX - cameraX) * Math.min(1, dt * 7.5);
+
+        // Gefahren (umgekippte Teetasse / Pfütze)
         for (const h of level.hazards) {
           if (hit(player, h)) {
-            respawnAtCheckpoint(false);
+            resetRun(false);
             return;
           }
         }
@@ -563,40 +563,17 @@
           }
         }
 
-        // Checkpoint (Laterne)
-        if (hit(player, level.checkpoint)) {
-          if (!level.checkpoint.active) {
-            level.checkpoint.active = true;
-            player.respawnX = level.checkpoint.x;
-            player.respawnY = level.checkpoint.y + 8;
-            triggerShake(2.2, 0.09);
-            spawnParticles(level.checkpoint.x + 14, level.checkpoint.y + 10, 14, {
-              color: '#f4c95d',
-              speedMin: 30, speedMax: 95,
-              gravity: -30
-            });
-          }
-          let changed = false;
-          for (const it of level.items) {
-            if (it.status === 'carried') {
-              it.status = 'saved';
-              changed = true;
-            }
-          }
-          if (changed) updateHUD();
-        }
-
         // Weihnachtsbaum (Ziel)
         if (hit(player, level.tree)) {
           let changed = false;
           for (const it of level.items) {
-            if (it.status === 'carried' || it.status === 'saved') {
+            if (it.status === 'carried') {
               it.status = 'delivered';
               changed = true;
             }
           }
           if (changed) {
-            spawnParticles(level.tree.x + 34, level.tree.y + 40, 16, {
+            spawnParticles(level.tree.x + 34, level.tree.y + 40, 18, {
               color: '#f4c95d',
               speedMin: 40, speedMax: 130,
               gravity: 80
@@ -607,13 +584,12 @@
             won = true;
             winDetails.textContent = deaths === 0
               ? 'Perfekter Lauf ohne Fehlversuch!'
-              : `Geschafft mit ${deaths} Checkpoint-Neustart${deaths === 1 ? '' : 's'}.`;
+              : `Geschafft mit ${deaths} Fehlversuch${deaths === 1 ? '' : 'en'}.`;
             winOverlay.classList.add('show');
           }
         }
       }
 
-      // Kontaktschatten unter dem Wichtel berechnen
       function drawPlayerShadow(p) {
         let shadowY = WORLD_H;
         const cx = p.x + p.w / 2;
@@ -633,7 +609,6 @@
         ctx.restore();
       }
 
-      // Wichtel zeichnen
       function drawWichtel(p) {
         const cx = p.x + p.w / 2;
         const bottom = p.y + p.h;
@@ -643,7 +618,6 @@
         ctx.translate(cx, bottom);
         ctx.scale(p.facing * p.scaleX, p.scaleY);
 
-        // Stiefel
         const step = p.onGround && Math.abs(p.vx) > 20 ? Math.sin(p.runTime) * 4 : 0;
         ctx.fillStyle = '#3d2316';
         ctx.beginPath();
@@ -651,30 +625,25 @@
         ctx.roundRect(1 - step, -7, 8, 7, 2);
         ctx.fill();
 
-        // Körper (Tunika)
         ctx.fillStyle = '#d63638';
         ctx.beginPath();
         ctx.roundRect(-12, -25 - bob, 24, 20, 6);
         ctx.fill();
-        // Weicher Glanzrand an der Tunika
         ctx.fillStyle = 'rgba(255,255,255,0.12)';
         ctx.beginPath();
         ctx.roundRect(-10, -24 - bob, 8, 16, 4);
         ctx.fill();
 
-        // Gürtel
         ctx.fillStyle = '#3b2418';
         ctx.fillRect(-12, -13 - bob, 24, 4);
         ctx.fillStyle = '#f4c95d';
         ctx.fillRect(2, -14 - bob, 5, 6);
 
-        // Bart / Schal
         ctx.fillStyle = '#f8f4ec';
         ctx.beginPath();
         ctx.arc(0, -24 - bob, 11, 0, Math.PI, false);
         ctx.fill();
 
-        // Knollennase (Blickrichtung)
         ctx.fillStyle = '#f2c6a0';
         ctx.beginPath();
         ctx.arc(9, -27 - bob, 4.5, 0, Math.PI * 2);
@@ -684,7 +653,6 @@
         ctx.arc(10, -28.5 - bob, 1.4, 0, Math.PI * 2);
         ctx.fill();
 
-        // Zipfelmütze
         ctx.save();
         ctx.translate(0, -28 - bob);
         ctx.rotate(p.hatAngle);
@@ -695,18 +663,15 @@
         ctx.quadraticCurveTo(4, -18, 12, 0);
         ctx.closePath();
         ctx.fill();
-        // Krempe
         ctx.fillStyle = '#fff6e5';
         ctx.beginPath();
         ctx.roundRect(-13, -3, 26, 6, 3);
         ctx.fill();
-        // Bommel
         ctx.beginPath();
         ctx.arc(-16, -24, 3.5, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
 
-        // Getragene Items über dem Kopf
         const carried = level.items.filter(it => it.status === 'carried');
         carried.forEach((it, idx) => {
           drawItemShape(it.kind, it.color, -idx * 8 + (carried.length - 1) * 4, -60 - bob, 0.7);
@@ -720,7 +685,6 @@
         ctx.translate(x, y);
         ctx.scale(s, s);
         if (kind === 'bauble') {
-          // Sanfter Lichtschein
           const g = ctx.createRadialGradient(0, 0, 2, 0, 0, 18);
           g.addColorStop(0, 'rgba(255,255,255,0.22)');
           g.addColorStop(1, 'rgba(255,255,255,0)');
@@ -756,94 +720,84 @@
       }
 
       function drawBackground() {
-        const px = (player.x / WORLD_W - 0.5) * -14;
-
-        // Warmer dunkler Raum-Gradient
         const grad = ctx.createLinearGradient(0, 0, 0, WORLD_H);
         grad.addColorStop(0, '#0d1b18');
         grad.addColorStop(0.6, '#142924');
         grad.addColorStop(1, '#1a2f28');
         ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+        ctx.fillRect(0, 0, VIEW_W, WORLD_H);
 
-        // Ebene 1: Winter-Fenster mit Parallax und Schneefall
-        ctx.save();
-        ctx.translate(260 + px * 0.6, 52);
-        ctx.fillStyle = '#1b2b3d';
-        ctx.beginPath();
-        ctx.roundRect(0, 0, 220, 190, 8);
-        ctx.fill();
-
-        // Clip für Schnee im Fenster
-        ctx.save();
-        ctx.beginPath();
-        ctx.roundRect(0, 0, 220, 190, 8);
-        ctx.clip();
-        const sky = ctx.createLinearGradient(0, 0, 0, 190);
-        sky.addColorStop(0, '#102033');
-        sky.addColorStop(1, '#26435e');
-        ctx.fillStyle = sky;
-        ctx.fillRect(0, 0, 220, 190);
-        // Mond
-        ctx.fillStyle = 'rgba(255, 246, 214, 0.85)';
-        ctx.beginPath();
-        ctx.arc(170, 42, 16, 0, Math.PI * 2);
-        ctx.fill();
-        // Schneeflocken
-        ctx.fillStyle = 'rgba(255,255,255,0.65)';
-        for (const s of snowflakes) {
+        // Parallax-Fenster (wiederholt sich über die Breite)
+        const winSpacing = 540;
+        const winParallax = -(cameraX * 0.35) % winSpacing;
+        for (let wx = winParallax - winSpacing; wx < VIEW_W + winSpacing; wx += winSpacing) {
+          ctx.save();
+          ctx.translate(wx + 120, 52);
+          ctx.fillStyle = '#1b2b3d';
           ctx.beginPath();
-          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.roundRect(0, 0, 220, 190, 8);
           ctx.fill();
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.roundRect(0, 0, 220, 190, 8);
+          ctx.clip();
+          const sky = ctx.createLinearGradient(0, 0, 0, 190);
+          sky.addColorStop(0, '#102033');
+          sky.addColorStop(1, '#26435e');
+          ctx.fillStyle = sky;
+          ctx.fillRect(0, 0, 220, 190);
+          ctx.fillStyle = 'rgba(255, 246, 214, 0.85)';
+          ctx.beginPath();
+          ctx.arc(170, 42, 16, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = 'rgba(255,255,255,0.65)';
+          for (const s of snowflakes) {
+            const sx = ((s.x - cameraX * 0.2) % 220 + 220) % 220;
+            ctx.beginPath();
+            ctx.arc(sx, s.y, s.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+
+          ctx.strokeStyle = '#3a2519';
+          ctx.lineWidth = 8;
+          ctx.strokeRect(0, 0, 220, 190);
+          ctx.beginPath();
+          ctx.moveTo(110, 0); ctx.lineTo(110, 190);
+          ctx.moveTo(0, 95); ctx.lineTo(220, 95);
+          ctx.stroke();
+          ctx.restore();
         }
-        ctx.restore();
 
-        // Fensterrahmen (Kreuz)
-        ctx.strokeStyle = '#3a2519';
-        ctx.lineWidth = 8;
-        ctx.strokeRect(0, 0, 220, 190);
-        ctx.beginPath();
-        ctx.moveTo(110, 0); ctx.lineTo(110, 190);
-        ctx.moveTo(0, 95); ctx.lineTo(220, 95);
-        ctx.stroke();
-        ctx.restore();
-
-        // Ebene 2: Dezente Holzvertäfelung / Bücherregal-Silhouetten
-        ctx.save();
-        ctx.translate(px, 0);
-        ctx.fillStyle = 'rgba(10, 18, 16, 0.35)';
-        ctx.fillRect(36, 120, 120, 280);
-        ctx.fillRect(590, 140, 140, 260);
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.03)';
-        for (let i = 0; i < 6; i++) {
-          ctx.fillRect(46 + i * 16, 150 + (i % 2) * 8, 12, 42);
-        }
-        ctx.restore();
-
-        // Ebene 3: Lichterkette mit weichem Bokeh-Glow
+        // Lichterkette mit Parallax
         const t = performance.now() * 0.0025;
+        const chainOffset = -(cameraX * 0.5) % 384;
         ctx.strokeStyle = 'rgba(255,255,255,0.1)';
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.moveTo(0, 34);
-        ctx.quadraticCurveTo(WORLD_W / 2, 108, WORLD_W, 34);
+        for (let x = chainOffset - 384; x <= VIEW_W + 384; x += 48) {
+          const y = 34 + Math.sin((x / 384) * Math.PI * 2) * 20;
+          if (x === chainOffset - 384) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
         ctx.stroke();
-        for (let i = 1; i <= 9; i++) {
-          const lx = (WORLD_W / 10) * i;
-          const ly = 34 + Math.sin((i / 10) * Math.PI) * 38;
-          const pulse = 0.75 + Math.sin(t + i * 1.1) * 0.25;
-          const isGold = i % 2 === 0;
-          const glow = ctx.createRadialGradient(lx, ly, 1, lx, ly, 24 * pulse);
-          glow.addColorStop(0, isGold ? 'rgba(244,201,93,0.45)' : 'rgba(232,93,117,0.4)');
+        for (let x = chainOffset - 336; x < VIEW_W + 384; x += 76.8) {
+          const ly = 34 + Math.sin((x / 384) * Math.PI * 2) * 20;
+          const idx = Math.round(x / 76.8);
+          const pulse = 0.75 + Math.sin(t + idx * 1.1) * 0.25;
+          const isGold = idx % 2 === 0;
+          const glow = ctx.createRadialGradient(x, ly, 1, x, ly, 22 * pulse);
+          glow.addColorStop(0, isGold ? 'rgba(244,201,93,0.42)' : 'rgba(232,93,117,0.38)');
           glow.addColorStop(1, 'rgba(0,0,0,0)');
           ctx.fillStyle = glow;
           ctx.beginPath();
-          ctx.arc(lx, ly, 24 * pulse, 0, Math.PI * 2);
+          ctx.arc(x, ly, 22 * pulse, 0, Math.PI * 2);
           ctx.fill();
 
           ctx.fillStyle = isGold ? '#f4c95d' : '#e85d75';
           ctx.beginPath();
-          ctx.arc(lx, ly, 3.8, 0, Math.PI * 2);
+          ctx.arc(x, ly, 3.6, 0, Math.PI * 2);
           ctx.fill();
         }
       }
@@ -853,17 +807,13 @@
         if (p.type === 'crumbly' && p.state === 'shaking') {
           ctx.translate((Math.random() - 0.5) * 4, 0);
         }
-
-        // Leichter Schatten unter schwebenden Plattformen
         if (p.y < 8 * TILE) {
           ctx.fillStyle = 'rgba(0,0,0,0.28)';
           ctx.beginPath();
           ctx.roundRect(p.x + 3, p.y + 6, p.w, p.h, 4);
           ctx.fill();
         }
-
         if (p.type === 'solid') {
-          // Holz-Regalbrett mit Maserung
           const g = ctx.createLinearGradient(0, p.y, 0, p.y + p.h);
           g.addColorStop(0, '#8d5f3c');
           g.addColorStop(0.25, '#6d452a');
@@ -872,22 +822,9 @@
           ctx.beginPath();
           ctx.roundRect(p.x, p.y, p.w, p.h, 3);
           ctx.fill();
-
-          // Helle Oberkante für Lesbarkeit
           ctx.fillStyle = '#b4825a';
           ctx.fillRect(p.x, p.y, p.w, 4);
-
-          // Maserungslinien
-          ctx.strokeStyle = 'rgba(30, 16, 8, 0.25)';
-          ctx.lineWidth = 1.5;
-          for (let gx = p.x + 18; gx < p.x + p.w - 10; gx += 46) {
-            ctx.beginPath();
-            ctx.moveTo(gx, p.y + 9);
-            ctx.lineTo(gx + 22, p.y + 9);
-            ctx.stroke();
-          }
         } else if (p.type === 'crumbly') {
-          // Metallisches Keksblech
           const g = ctx.createLinearGradient(0, p.y, 0, p.y + p.h);
           g.addColorStop(0, '#d8b07a');
           g.addColorStop(1, '#9c6c39');
@@ -898,14 +835,6 @@
           ctx.strokeStyle = p.state === 'shaking' ? '#ffda9e' : '#5e3b1f';
           ctx.lineWidth = 2;
           ctx.stroke();
-          // Riss-Linien als Warnung
-          ctx.strokeStyle = 'rgba(80,40,15,0.45)';
-          ctx.lineWidth = 1.5;
-          ctx.beginPath();
-          ctx.moveTo(p.x + p.w * 0.35, p.y);
-          ctx.lineTo(p.x + p.w * 0.4, p.y + 8);
-          ctx.lineTo(p.x + p.w * 0.32, p.y + p.h);
-          ctx.stroke();
         } else if (p.type === 'spring') {
           const squish = p.bounce * 6;
           ctx.fillStyle = '#d63638';
@@ -914,10 +843,43 @@
           ctx.fill();
           ctx.fillStyle = '#f4c95d';
           ctx.fillRect(p.x + p.w * 0.18, p.y - squish, p.w * 0.64, 5);
-          ctx.fillStyle = 'rgba(255,255,255,0.28)';
-          ctx.fillRect(p.x + 8, p.y - squish + 2, p.w - 16, 2);
         }
         ctx.restore();
+      }
+
+      function drawTeaHazard(h, nowT) {
+        // Pfütze
+        ctx.fillStyle = '#9e3824';
+        ctx.beginPath();
+        ctx.ellipse(h.x + h.w / 2, h.y + h.h, h.w * 0.52, 6, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#d96b43';
+        ctx.beginPath();
+        ctx.ellipse(h.x + h.w / 2, h.y + h.h - 1, h.w * 0.36, 3.2, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Umgekippte Teetasse
+        ctx.save();
+        ctx.translate(h.x + 12, h.y + h.h - 4);
+        ctx.rotate(-0.45);
+        ctx.fillStyle = '#f3ece2';
+        ctx.beginPath();
+        ctx.roundRect(-9, -6, 18, 12, 3);
+        ctx.fill();
+        ctx.strokeStyle = '#d63638';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.restore();
+
+        // Dampf
+        ctx.fillStyle = 'rgba(255,255,255,0.38)';
+        for (let i = 0; i < 3; i++) {
+          const sx = h.x + h.w * 0.45 + i * 11 + Math.sin(nowT + i) * 2.5;
+          const sy = h.y + 4 - ((nowT * 14 + i * 9) % 20);
+          ctx.beginPath();
+          ctx.arc(sx, sy, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
 
       function draw() {
@@ -929,72 +891,26 @@
 
         drawBackground();
 
-        // Plattformen
+        // Welt-Kamera
+        ctx.save();
+        ctx.translate(-cameraX, 0);
+
         for (const p of level.platforms) {
           if (p.type === 'crumbly' && p.state === 'gone') continue;
           drawPlatform(p);
         }
 
-        // Gefahren (verschütteter heißer Tee)
         const nowT = performance.now() * 0.004;
         for (const h of level.hazards) {
-          // Warmes Glühen
-          const tg = ctx.createRadialGradient(h.x + h.w / 2, h.y + 8, 4, h.x + h.w / 2, h.y + 8, h.w * 0.7);
-          tg.addColorStop(0, 'rgba(232, 95, 50, 0.35)');
-          tg.addColorStop(1, 'rgba(232, 95, 50, 0)');
-          ctx.fillStyle = tg;
-          ctx.beginPath();
-          ctx.arc(h.x + h.w / 2, h.y + 8, h.w * 0.7, 0, Math.PI * 2);
-          ctx.fill();
-
-          ctx.fillStyle = '#c84b31';
-          ctx.beginPath();
-          ctx.roundRect(h.x, h.y + 4, h.w, h.h, 6);
-          ctx.fill();
-          ctx.fillStyle = '#f08a5d';
-          ctx.beginPath();
-          ctx.roundRect(h.x + 4, h.y + 6, h.w - 8, 3, 2);
-          ctx.fill();
-
-          // Dampf
-          ctx.fillStyle = 'rgba(255,255,255,0.35)';
-          for (let i = 0; i < 3; i++) {
-            const sx = h.x + 14 + i * 22 + Math.sin(nowT + i) * 3;
-            const sy = h.y - 4 - ((nowT * 14 + i * 10) % 20);
-            ctx.beginPath();
-            ctx.arc(sx, sy, 3.5, 0, Math.PI * 2);
-            ctx.fill();
-          }
+          drawTeaHazard(h, nowT);
         }
-
-        // Checkpoint-Laterne
-        const cp = level.checkpoint;
-        ctx.fillStyle = '#3b2418';
-        ctx.fillRect(cp.x + 11, cp.y + 10, 6, cp.h - 10);
-        if (cp.active) {
-          const pulse = 0.9 + Math.sin(nowT * 1.4) * 0.1;
-          const lg = ctx.createRadialGradient(cp.x + 14, cp.y + 10, 3, cp.x + 14, cp.y + 10, 56 * pulse);
-          lg.addColorStop(0, 'rgba(244, 201, 93, 0.45)');
-          lg.addColorStop(0.5, 'rgba(244, 201, 93, 0.14)');
-          lg.addColorStop(1, 'rgba(244, 201, 93, 0)');
-          ctx.fillStyle = lg;
-          ctx.beginPath();
-          ctx.arc(cp.x + 14, cp.y + 10, 56 * pulse, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        ctx.fillStyle = cp.active ? '#f4c95d' : '#6c7a76';
-        ctx.beginPath();
-        ctx.arc(cp.x + 14, cp.y + 10, 10, 0, Math.PI * 2);
-        ctx.fill();
 
         // Weihnachtsbaum (Ziel)
         const tr = level.tree;
-        // Baum-Schatten
         ctx.fillStyle = 'rgba(0,0,0,0.3)';
         ctx.beginPath();
         ctx.ellipse(tr.x + 34, tr.y + tr.h + 1, 28, 6, 0, 0, Math.PI * 2);
         ctx.fill();
-
         ctx.fillStyle = '#5c3c24';
         ctx.fillRect(tr.x + 26, tr.y + tr.h - 20, 16, 20);
         const layers = [
@@ -1011,30 +927,20 @@
           ctx.closePath();
           ctx.fill();
         });
-        // Stern mit Glow
-        const sg = ctx.createRadialGradient(tr.x + 34, tr.y + 2, 2, tr.x + 34, tr.y + 2, 22);
-        sg.addColorStop(0, 'rgba(244, 201, 93, 0.55)');
-        sg.addColorStop(1, 'rgba(244, 201, 93, 0)');
-        ctx.fillStyle = sg;
-        ctx.beginPath();
-        ctx.arc(tr.x + 34, tr.y + 2, 22, 0, Math.PI * 2);
-        ctx.fill();
-
         ctx.fillStyle = '#f4c95d';
         ctx.beginPath();
         ctx.arc(tr.x + 34, tr.y + 2, 7, 0, Math.PI * 2);
         ctx.fill();
 
-        // Gelieferte Items am Baum anzeigen
         const delivered = level.items.filter(it => it.status === 'delivered');
         const spots = [
-          { dx: 24, dy: 44 }, { dx: 46, dy: 62 }, { dx: 22, dy: 80 }
+          { dx: 24, dy: 44 }, { dx: 46, dy: 62 }, { dx: 22, dy: 80 }, { dx: 42, dy: 84 }, { dx: 34, dy: 30 }
         ];
         delivered.forEach((it, i) => {
-          drawItemShape(it.kind, it.color, tr.x + spots[i].dx, tr.y + spots[i].dy, 0.72);
+          const sp = spots[i % spots.length];
+          drawItemShape(it.kind, it.color, tr.x + sp.dx, tr.y + sp.dy, 0.68);
         });
 
-        // Items in der Welt
         const bobT = Math.sin(performance.now() * 0.005) * 4;
         for (const it of level.items) {
           if (it.status === 'world') {
@@ -1042,11 +948,9 @@
           }
         }
 
-        // Kontaktschatten & Spieler
         drawPlayerShadow(player);
         drawWichtel(player);
 
-        // Partikel zeichnen
         for (const pt of particles) {
           ctx.save();
           ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
@@ -1057,26 +961,26 @@
           ctx.restore();
         }
 
-        // Vignette (lenkt Blick ins Zentrum)
+        ctx.restore(); // Ende Kamera
+
+        // Vignette
         const vig = ctx.createRadialGradient(
-          WORLD_W / 2, WORLD_H / 2, WORLD_W * 0.28,
-          WORLD_W / 2, WORLD_H / 2, WORLD_W * 0.65
+          VIEW_W / 2, WORLD_H / 2, VIEW_W * 0.28,
+          VIEW_W / 2, WORLD_H / 2, VIEW_W * 0.65
         );
         vig.addColorStop(0, 'rgba(0,0,0,0)');
         vig.addColorStop(1, 'rgba(0,0,0,0.42)');
         ctx.fillStyle = vig;
-        ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+        ctx.fillRect(0, 0, VIEW_W, WORLD_H);
 
-        // Kurzes Aufblitzen bei Treffer
         if (flashAlpha > 0) {
           ctx.fillStyle = `rgba(255, 180, 140, ${flashAlpha})`;
-          ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+          ctx.fillRect(0, 0, VIEW_W, WORLD_H);
         }
 
         ctx.restore();
       }
 
-      // Game Loop mit Delta-Cap
       let last = performance.now();
       function loop(now) {
         const dt = Math.min((now - last) / 1000, 0.05);
@@ -1088,6 +992,13 @@
       updateHUD();
       requestAnimationFrame(loop);
     })();
+  </script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
   </script>
 </body>
 </html>
