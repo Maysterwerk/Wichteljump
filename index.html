@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0c1714" />
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" href="./icon-192.png" />
-  <title>Wichtel-Sprung – PWA v11</title>
+  <title>Wichtel-Sprung – PWA v13</title>
   <style>
     :root {
       --bg: #0c1714;
@@ -266,7 +266,6 @@
       color: #fff;
     }
 
-    /* Auf sehr niedrigen Browser-Viewports (z. B. mit Adress- & Navigationsleiste) */
     @media (max-height: 430px) {
       .rail { gap: 10px; padding-top: 6px; padding-bottom: 8px; }
       .controls-zone { margin-bottom: 8px; padding-top: 8px; }
@@ -341,6 +340,42 @@
       white-space: nowrap;
     }
     .level-banner.show { opacity: 1; }
+
+    /* Sauberer Level-Übergang (Wipe/Fade im Spielfeld) */
+    .stage-transition {
+      position: absolute;
+      inset: 0;
+      z-index: 18;
+      background: radial-gradient(circle at center, #18302a 0%, #091210 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.32s ease;
+    }
+    .stage-transition.show {
+      opacity: 1;
+    }
+    .stage-transition .tag {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: #6fe39c;
+      font-weight: 700;
+    }
+    .stage-transition .title {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--accent);
+    }
+    .stage-transition .sub {
+      font-size: 12.5px;
+      color: var(--text);
+      opacity: 0.85;
+    }
 
     /* Overlays */
     .overlay {
@@ -471,11 +506,20 @@
       <canvas id="game"></canvas>
       <div class="level-banner" id="levelBanner">Level 1: Großes Wohnzimmer-Regal</div>
       <div class="toast" id="teaToast">Uups – nasser Tee! Ungesicherte Sachen fallen raus …</div>
+      <div class="stage-transition" id="stageTransition" aria-hidden="true">
+        <div class="tag">Level geschafft</div>
+        <div class="title" id="transitionTitle">Level 2: Kamin-Galerie</div>
+        <div class="sub" id="transitionSub">Die Wichtel machen sich bereit …</div>
+      </div>
     </main>
 
     <!-- Rechte Griffzone: Menü + Sprungtaste -->
     <aside class="rail rail-right" aria-label="Menü und Sprung">
       <div class="menu-stack">
+        <button class="menu-btn" id="soundBtn" type="button" aria-pressed="true">
+          <span class="ico" id="soundIcon">🔊</span>
+          <span id="soundLabel">Ton an</span>
+        </button>
         <button class="menu-btn" id="charBtn" type="button">
           <span class="ico">🧝</span>
           <span>Wichtel</span>
@@ -501,7 +545,7 @@
 
   <div class="overlay show" id="startOverlay">
     <h2>Wer soll heute springen?</h2>
-    <p>Erweitertes Level: <strong>Großes Wohnzimmer-Regal</strong> – bring alle 8 Sachen zum Baum und weiche dem Tee aus (3 Herzen).</p>
+    <p>2 Level warten: <strong>Großes Wohnzimmer-Regal</strong> &amp; <strong>Kamin-Galerie</strong> – weiche dem Tee aus (3 Herzen).</p>
     <div class="char-grid">
       <button class="char-card selected" data-variant="girl" type="button">
         <canvas id="previewGirl" width="88" height="88"></canvas>
@@ -518,8 +562,8 @@
   </div>
 
   <div class="overlay" id="winOverlay">
-    <h2>Alle Geschenke am Baum!</h2>
-    <p id="winDetails">Der Wichtel hat es geschafft.</p>
+    <h2>Beide Level gemeistert!</h2>
+    <p id="winDetails">Der Wichtel hat alle Geschenke an beide Bäume gebracht.</p>
     <button class="primary-btn" id="playAgainBtn" type="button">Nochmal spielen</button>
   </div>
 
@@ -542,11 +586,113 @@
       const winDetails = document.getElementById('winDetails');
       const teaToast = document.getElementById('teaToast');
       const levelBanner = document.getElementById('levelBanner');
+      const stageTransition = document.getElementById('stageTransition');
+      const transitionTitle = document.getElementById('transitionTitle');
+      const transitionSub = document.getElementById('transitionSub');
 
       const TILE = 48;
-      const WORLD_W = 46 * TILE;
       const WORLD_H = 9 * TILE;
       const MAX_LIVES = 3;
+
+      const LEVELS = [
+        {
+          id: 1,
+          name: 'Level 1: Großes Wohnzimmer-Regal',
+          worldW: 46 * TILE,
+          bgTop: '#0d1b18',
+          bgMid: '#142924',
+          bgBot: '#1a2f28',
+          spawn: { x: 1.2 * TILE, y: 7 * TILE },
+          tree: { x: 43.3 * TILE, y: 5.7 * TILE, w: 68, h: 112 },
+          platforms: [
+            { x: 0, y: 8 * TILE, w: 46 * TILE, h: 1 * TILE, type: 'solid' },
+            { x: 2.3 * TILE, y: 6.3 * TILE, w: 2.1 * TILE, h: 18, type: 'solid' },
+            { x: 5.2 * TILE, y: 5.3 * TILE, w: 2.2 * TILE, h: 16, type: 'crumbly', state: 'idle', timer: 0 },
+            { x: 9.8 * TILE, y: 7.65 * TILE, w: 1.35 * TILE, h: 16, type: 'spring', bounce: 0 },
+            { x: 11.8 * TILE, y: 5.5 * TILE, w: 2.4 * TILE, h: 18, type: 'solid' },
+            { x: 15.2 * TILE, y: 4.5 * TILE, w: 2.2 * TILE, h: 16, type: 'crumbly', state: 'idle', timer: 0 },
+            { x: 18.6 * TILE, y: 6.1 * TILE, w: 2.2 * TILE, h: 18, type: 'solid' },
+            { x: 21.8 * TILE, y: 7.65 * TILE, w: 1.35 * TILE, h: 16, type: 'spring', bounce: 0 },
+            { x: 22.8 * TILE, y: 5.2 * TILE, w: 2.1 * TILE, h: 18, type: 'solid' },
+            { x: 25.8 * TILE, y: 4.2 * TILE, w: 2.1 * TILE, h: 16, type: 'crumbly', state: 'idle', timer: 0 },
+            { x: 28.8 * TILE, y: 5.8 * TILE, w: 2.3 * TILE, h: 18, type: 'solid' },
+            { x: 33.4 * TILE, y: 7.65 * TILE, w: 1.35 * TILE, h: 16, type: 'spring', bounce: 0 },
+            { x: 34.4 * TILE, y: 5.4 * TILE, w: 2.2 * TILE, h: 16, type: 'crumbly', state: 'idle', timer: 0 },
+            { x: 37.6 * TILE, y: 4.3 * TILE, w: 2.2 * TILE, h: 18, type: 'solid' },
+            { x: 40.5 * TILE, y: 6.2 * TILE, w: 2.0 * TILE, h: 18, type: 'solid' }
+          ],
+          hazards: [
+            { x: 7.9 * TILE, y: 7.72 * TILE, w: 1.3 * TILE, h: 14, kind: 'tea' },
+            { x: 16.3 * TILE, y: 7.72 * TILE, w: 1.4 * TILE, h: 14, kind: 'tea' },
+            { x: 20.4 * TILE, y: 7.72 * TILE, w: 1.2 * TILE, h: 14, kind: 'tea' },
+            { x: 27.3 * TILE, y: 7.72 * TILE, w: 1.45 * TILE, h: 14, kind: 'tea' },
+            { x: 31.6 * TILE, y: 7.72 * TILE, w: 1.4 * TILE, h: 14, kind: 'tea' },
+            { x: 38.2 * TILE, y: 7.72 * TILE, w: 1.6 * TILE, h: 14, kind: 'tea' }
+          ],
+          items: [
+            { id: 1, x: 3.35 * TILE, y: 5.3 * TILE, kind: 'bauble', color: '#e85d75', status: 'world', respawnTimer: 0 },
+            { id: 2, x: 6.3 * TILE, y: 4.3 * TILE, kind: 'gift', color: '#f4c95d', status: 'world', respawnTimer: 0 },
+            { id: 3, x: 13.0 * TILE, y: 4.5 * TILE, kind: 'bauble', color: '#56c2ff', status: 'world', respawnTimer: 0 },
+            { id: 4, x: 16.3 * TILE, y: 3.5 * TILE, kind: 'gift', color: '#9be564', status: 'world', respawnTimer: 0 },
+            { id: 5, x: 23.85 * TILE, y: 4.2 * TILE, kind: 'bauble', color: '#f4c95d', status: 'world', respawnTimer: 0 },
+            { id: 6, x: 26.85 * TILE, y: 3.2 * TILE, kind: 'gift', color: '#ff8a5b', status: 'world', respawnTimer: 0 },
+            { id: 7, x: 35.5 * TILE, y: 4.4 * TILE, kind: 'bauble', color: '#c77dff', status: 'world', respawnTimer: 0 },
+            { id: 8, x: 38.7 * TILE, y: 3.3 * TILE, kind: 'gift', color: '#4cc9f0', status: 'world', respawnTimer: 0 }
+          ]
+        },
+        {
+          id: 2,
+          name: 'Level 2: Kamin-Galerie',
+          worldW: 52 * TILE,
+          bgTop: '#161118',
+          bgMid: '#241824',
+          bgBot: '#2e1d26',
+          spawn: { x: 1.2 * TILE, y: 7 * TILE },
+          tree: { x: 49.2 * TILE, y: 5.7 * TILE, w: 68, h: 112 },
+          platforms: [
+            { x: 0, y: 8 * TILE, w: 52 * TILE, h: 1 * TILE, type: 'solid' },
+            { x: 2.6 * TILE, y: 6.1 * TILE, w: 2.0 * TILE, h: 16, type: 'crumbly', state: 'idle', timer: 0 },
+            { x: 5.8 * TILE, y: 4.7 * TILE, w: 2.0 * TILE, h: 18, type: 'solid' },
+            { x: 9.2 * TILE, y: 7.65 * TILE, w: 1.35 * TILE, h: 16, type: 'spring', bounce: 0 },
+            { x: 11.6 * TILE, y: 5.2 * TILE, w: 1.9 * TILE, h: 16, type: 'crumbly', state: 'idle', timer: 0 },
+            { x: 14.8 * TILE, y: 3.9 * TILE, w: 2.2 * TILE, h: 18, type: 'solid' },
+            { x: 18.6 * TILE, y: 5.8 * TILE, w: 2.0 * TILE, h: 16, type: 'crumbly', state: 'idle', timer: 0 },
+            { x: 22.4 * TILE, y: 7.65 * TILE, w: 1.35 * TILE, h: 16, type: 'spring', bounce: 0 },
+            { x: 24.4 * TILE, y: 5.0 * TILE, w: 2.1 * TILE, h: 18, type: 'solid' },
+            { x: 27.9 * TILE, y: 3.8 * TILE, w: 2.0 * TILE, h: 16, type: 'crumbly', state: 'idle', timer: 0 },
+            { x: 31.3 * TILE, y: 5.6 * TILE, w: 2.1 * TILE, h: 18, type: 'solid' },
+            { x: 35.1 * TILE, y: 7.65 * TILE, w: 1.35 * TILE, h: 16, type: 'spring', bounce: 0 },
+            { x: 37.1 * TILE, y: 4.8 * TILE, w: 2.0 * TILE, h: 16, type: 'crumbly', state: 'idle', timer: 0 },
+            { x: 40.4 * TILE, y: 3.7 * TILE, w: 2.2 * TILE, h: 18, type: 'solid' },
+            { x: 44.0 * TILE, y: 5.4 * TILE, w: 1.9 * TILE, h: 16, type: 'crumbly', state: 'idle', timer: 0 },
+            { x: 46.6 * TILE, y: 6.4 * TILE, w: 1.9 * TILE, h: 18, type: 'solid' }
+          ],
+          hazards: [
+            { x: 7.3 * TILE, y: 7.72 * TILE, w: 1.5 * TILE, h: 14, kind: 'tea' },
+            { x: 13.3 * TILE, y: 7.72 * TILE, w: 1.6 * TILE, h: 14, kind: 'tea' },
+            { x: 17.0 * TILE, y: 7.72 * TILE, w: 1.5 * TILE, h: 14, kind: 'tea' },
+            { x: 20.6 * TILE, y: 7.72 * TILE, w: 1.4 * TILE, h: 14, kind: 'tea' },
+            { x: 26.4 * TILE, y: 7.72 * TILE, w: 1.6 * TILE, h: 14, kind: 'tea' },
+            { x: 29.9 * TILE, y: 7.72 * TILE, w: 1.4 * TILE, h: 14, kind: 'tea' },
+            { x: 33.5 * TILE, y: 7.72 * TILE, w: 1.3 * TILE, h: 14, kind: 'tea' },
+            { x: 39.2 * TILE, y: 7.72 * TILE, w: 1.7 * TILE, h: 14, kind: 'tea' },
+            { x: 42.7 * TILE, y: 7.72 * TILE, w: 1.4 * TILE, h: 14, kind: 'tea' }
+          ],
+          items: [
+            { id: 201, x: 3.6 * TILE, y: 5.1 * TILE, kind: 'bauble', color: '#ff5d8f', status: 'world', respawnTimer: 0 },
+            { id: 202, x: 6.8 * TILE, y: 3.7 * TILE, kind: 'gift', color: '#ffd166', status: 'world', respawnTimer: 0 },
+            { id: 203, x: 12.55 * TILE, y: 4.2 * TILE, kind: 'bauble', color: '#06d6a0', status: 'world', respawnTimer: 0 },
+            { id: 204, x: 15.9 * TILE, y: 2.9 * TILE, kind: 'gift', color: '#118ab2', status: 'world', respawnTimer: 0 },
+            { id: 205, x: 25.45 * TILE, y: 4.0 * TILE, kind: 'bauble', color: '#f4c95d', status: 'world', respawnTimer: 0 },
+            { id: 206, x: 28.9 * TILE, y: 2.8 * TILE, kind: 'gift', color: '#ef476f', status: 'world', respawnTimer: 0 },
+            { id: 207, x: 38.1 * TILE, y: 3.8 * TILE, kind: 'bauble', color: '#9b5de5', status: 'world', respawnTimer: 0 },
+            { id: 208, x: 41.5 * TILE, y: 2.7 * TILE, kind: 'gift', color: '#00bbf9', status: 'world', respawnTimer: 0 }
+          ]
+        }
+      ];
+
+      let currentLevelIdx = 0;
+      let level = LEVELS[0];
 
       function resizeCanvas() {
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -570,6 +716,7 @@
       let jumpPressedEdge = false;
 
       window.addEventListener('keydown', (e) => {
+        unlockAudio();
         if (['ArrowLeft', 'KeyA'].includes(e.code)) keys.left = true;
         if (['ArrowRight', 'KeyD'].includes(e.code)) keys.right = true;
         if (['Space', 'ArrowUp', 'KeyW'].includes(e.code)) {
@@ -588,6 +735,7 @@
         const k = btn.dataset.key;
         const down = (e) => {
           e.preventDefault();
+          unlockAudio();
           btn.classList.add('active');
           if (k === 'jump' && !keys.jump) jumpPressedEdge = true;
           keys[k] = true;
@@ -602,49 +750,6 @@
         btn.addEventListener('pointercancel', up);
         btn.addEventListener('pointerleave', up);
       });
-
-      const level = {
-        spawn: { x: 1.2 * TILE, y: 7 * TILE },
-        tree: { x: 43.3 * TILE, y: 5.7 * TILE, w: 68, h: 112 },
-        platforms: [
-          { x: 0, y: 8 * TILE, w: WORLD_W, h: 1 * TILE, type: 'solid' },
-          // Abschnitt 1: Einstieg & erstes Regal
-          { x: 2.3 * TILE, y: 6.3 * TILE, w: 2.1 * TILE, h: 18, type: 'solid' },
-          { x: 5.2 * TILE, y: 5.3 * TILE, w: 2.2 * TILE, h: 16, type: 'crumbly', state: 'idle', timer: 0 },
-          { x: 9.8 * TILE, y: 7.65 * TILE, w: 1.35 * TILE, h: 16, type: 'spring', bounce: 0 },
-          { x: 11.8 * TILE, y: 5.5 * TILE, w: 2.4 * TILE, h: 18, type: 'solid' },
-          { x: 15.2 * TILE, y: 4.5 * TILE, w: 2.2 * TILE, h: 16, type: 'crumbly', state: 'idle', timer: 0 },
-          // Abschnitt 2: Keksdose & Treppen-Kaskade
-          { x: 18.6 * TILE, y: 6.1 * TILE, w: 2.2 * TILE, h: 18, type: 'solid' },
-          { x: 21.8 * TILE, y: 7.65 * TILE, w: 1.35 * TILE, h: 16, type: 'spring', bounce: 0 },
-          { x: 22.8 * TILE, y: 5.2 * TILE, w: 2.1 * TILE, h: 18, type: 'solid' },
-          { x: 25.8 * TILE, y: 4.2 * TILE, w: 2.1 * TILE, h: 16, type: 'crumbly', state: 'idle', timer: 0 },
-          { x: 28.8 * TILE, y: 5.8 * TILE, w: 2.3 * TILE, h: 18, type: 'solid' },
-          // Abschnitt 3: Tee-Parcours & Final-Sprung
-          { x: 33.4 * TILE, y: 7.65 * TILE, w: 1.35 * TILE, h: 16, type: 'spring', bounce: 0 },
-          { x: 34.4 * TILE, y: 5.4 * TILE, w: 2.2 * TILE, h: 16, type: 'crumbly', state: 'idle', timer: 0 },
-          { x: 37.6 * TILE, y: 4.3 * TILE, w: 2.2 * TILE, h: 18, type: 'solid' },
-          { x: 40.5 * TILE, y: 6.2 * TILE, w: 2.0 * TILE, h: 18, type: 'solid' }
-        ],
-        hazards: [
-          { x: 7.9 * TILE, y: 7.72 * TILE, w: 1.3 * TILE, h: 14, kind: 'tea' },
-          { x: 16.3 * TILE, y: 7.72 * TILE, w: 1.4 * TILE, h: 14, kind: 'tea' },
-          { x: 20.4 * TILE, y: 7.72 * TILE, w: 1.2 * TILE, h: 14, kind: 'tea' },
-          { x: 27.3 * TILE, y: 7.72 * TILE, w: 1.45 * TILE, h: 14, kind: 'tea' },
-          { x: 31.6 * TILE, y: 7.72 * TILE, w: 1.4 * TILE, h: 14, kind: 'tea' },
-          { x: 38.2 * TILE, y: 7.72 * TILE, w: 1.6 * TILE, h: 14, kind: 'tea' }
-        ],
-        items: [
-          { id: 1, x: 3.35 * TILE, y: 5.3 * TILE, kind: 'bauble', color: '#e85d75', status: 'world', respawnTimer: 0 },
-          { id: 2, x: 6.3 * TILE, y: 4.3 * TILE, kind: 'gift', color: '#f4c95d', status: 'world', respawnTimer: 0 },
-          { id: 3, x: 13.0 * TILE, y: 4.5 * TILE, kind: 'bauble', color: '#56c2ff', status: 'world', respawnTimer: 0 },
-          { id: 4, x: 16.3 * TILE, y: 3.5 * TILE, kind: 'gift', color: '#9be564', status: 'world', respawnTimer: 0 },
-          { id: 5, x: 23.85 * TILE, y: 4.2 * TILE, kind: 'bauble', color: '#f4c95d', status: 'world', respawnTimer: 0 },
-          { id: 6, x: 26.85 * TILE, y: 3.2 * TILE, kind: 'gift', color: '#ff8a5b', status: 'world', respawnTimer: 0 },
-          { id: 7, x: 35.5 * TILE, y: 4.4 * TILE, kind: 'bauble', color: '#c77dff', status: 'world', respawnTimer: 0 },
-          { id: 8, x: 38.7 * TILE, y: 3.3 * TILE, kind: 'gift', color: '#4cc9f0', status: 'world', respawnTimer: 0 }
-        ]
-      };
 
       const BAUBLE_SPOTS = [
         { dx: 34, dy: 28 },
@@ -690,8 +795,82 @@
         sackPop: 0
       };
 
+      // Synthetischer Web-Audio-Sound (unlockt beim ersten Tap/Key)
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      let audioCtx = null;
+      let soundEnabled = true;
+      const soundBtn = document.getElementById('soundBtn');
+      const soundIcon = document.getElementById('soundIcon');
+      const soundLabel = document.getElementById('soundLabel');
+
+      function unlockAudio() {
+        if (!soundEnabled || !AudioCtx) return;
+        if (!audioCtx) audioCtx = new AudioCtx();
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+      }
+
+      function setSoundEnabled(next) {
+        soundEnabled = next;
+        soundBtn.setAttribute('aria-pressed', String(soundEnabled));
+        soundIcon.textContent = soundEnabled ? '🔊' : '🔇';
+        soundLabel.textContent = soundEnabled ? 'Ton an' : 'Ton aus';
+        if (soundEnabled) unlockAudio();
+      }
+
+      soundBtn.addEventListener('click', () => setSoundEnabled(!soundEnabled));
+
+      function playTone(freq, endFreq, dur, type = 'triangle', gainPeak = 0.08, delay = 0) {
+        if (!soundEnabled || !AudioCtx) return;
+        unlockAudio();
+        if (!audioCtx || audioCtx.state !== 'running') return;
+        const now = audioCtx.currentTime + delay;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (endFreq !== null) {
+          osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + dur);
+        }
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(gainPeak, now + Math.min(0.015, dur * 0.25));
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + dur + 0.02);
+      }
+
+      const SFX = {
+        jump() { playTone(260, 520, 0.13, 'triangle', 0.07); },
+        spring() { playTone(220, 780, 0.22, 'sine', 0.09); },
+        pickup() {
+          playTone(587.33, 880, 0.09, 'triangle', 0.075, 0);
+          playTone(880, 1174.66, 0.11, 'sine', 0.06, 0.055);
+        },
+        deliverSnap(index = 0) {
+          const base = 523.25 * Math.pow(1.06, Math.min(index, 7));
+          playTone(base, base * 1.25, 0.14, 'sine', 0.08, 0);
+          playTone(base * 1.5, base * 1.5, 0.18, 'triangle', 0.045, 0.04);
+        },
+        teaHit() {
+          playTone(230, 82, 0.28, 'sawtooth', 0.065, 0);
+          playTone(150, 65, 0.22, 'triangle', 0.07, 0.07);
+        },
+        levelClear() {
+          [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+            playTone(f, f * 1.02, 0.18, 'triangle', 0.07, i * 0.08);
+          });
+        }
+      };
+
+      // Baum-Lichtimpuls beim Einrasten
+      let treePulse = 0;
+
       let teaHitState = null;
       let treeAnimState = null;
+      let transitionState = null;
       let toastTimeout = null;
       let bannerTimeout = null;
 
@@ -707,7 +886,7 @@
       const particles = [];
 
       const snowflakes = Array.from({ length: 64 }, () => ({
-        x: Math.random() * 2200,
+        x: Math.random() * 2500,
         y: Math.random() * 190,
         r: 1 + Math.random() * 1.8,
         speed: 14 + Math.random() * 22,
@@ -715,6 +894,7 @@
       }));
 
       function showLevelBanner() {
+        levelBanner.textContent = level.name;
         levelBanner.classList.add('show');
         clearTimeout(bannerTimeout);
         bannerTimeout = setTimeout(() => levelBanner.classList.remove('show'), 2400);
@@ -846,6 +1026,7 @@
             player.scaleX = 0.84;
             player.scaleY = 1.2;
             player.sackSwing = 0.35;
+            SFX.jump();
             spawnParticles(player.x + player.w / 2, player.y + player.h - 2, 6, {
               color: 'rgba(245,239,230,0.75)',
               speedMin: 20, speedMax: 65,
@@ -861,7 +1042,7 @@
 
         player.vy = Math.min(player.vy + gravity * dt, 780);
         player.x += player.vx * dt;
-        player.x = Math.max(0, Math.min(WORLD_W - player.w, player.x));
+        player.x = Math.max(0, Math.min(level.worldW - player.w, player.x));
 
         const wasOnGround = player.onGround;
         player.onGround = false;
@@ -879,6 +1060,7 @@
                 player.scaleX = 0.78;
                 player.scaleY = 1.28;
                 player.sackSwing = -0.45;
+                SFX.spring();
                 triggerShake(2.5, 0.08);
                 spawnParticles(p.x + p.w / 2, p.y, 10, {
                   color: '#f4c95d',
@@ -920,9 +1102,10 @@
       }
 
       function startTeaHitSequence() {
-        if (teaHitState || lost) return;
+        if (teaHitState || lost || transitionState) return;
         deaths++;
         lives = Math.max(0, lives - 1);
+        SFX.teaHit();
         triggerShake(4.5, 0.18);
         flashAlpha = 0.42;
 
@@ -966,7 +1149,8 @@
         updateHUD();
       }
 
-      function startTreeFinishAnimation(itemsToAnimate) {
+      /* Einzige Animations-Pipeline für alle Ablagen am Baum (Teil- und Final-Ablage) */
+      function startTreeDeliveryAnimation(itemsToAnimate, isFinalLevel) {
         if (treeAnimState) return;
         const already = level.items.filter(it => it.status === 'delivered');
         const combined = [...already, ...itemsToAnimate];
@@ -979,36 +1163,30 @@
             startY: player.y + 6,
             targetX: level.tree.x + sp.dx,
             targetY: level.tree.y + sp.dy,
-            delay: i * 0.16,
+            delay: i * 0.14,
             done: false
           };
         });
         treeAnimState = {
           timer: 0,
-          duration: 1.5 + animItems.length * 0.18,
+          duration: 0.95 + animItems.length * 0.16,
           animItems,
-          overlayShown: false
+          isFinalLevel,
+          completed: false
         };
       }
 
-      function resetRun(fullReset = false) {
-        if (fullReset) {
-          level.items.forEach(it => {
-            it.status = 'world';
-            it.respawnTimer = 0;
-          });
-          won = false;
-          lost = false;
-          lives = MAX_LIVES;
-          deaths = 0;
-          cameraX = 0;
-          teaHitState = null;
-          treeAnimState = null;
-          winOverlay.classList.remove('show');
-          loseOverlay.classList.remove('show');
-          particles.length = 0;
-          if (gameStarted) showLevelBanner();
-        }
+      function loadLevel(idx) {
+        currentLevelIdx = idx;
+        level = LEVELS[idx];
+        level.items.forEach(it => {
+          it.status = 'world';
+          it.respawnTimer = 0;
+        });
+        level.platforms.forEach(p => {
+          if (p.type === 'crumbly') { p.state = 'idle'; p.timer = 0; }
+          if (p.type === 'spring') { p.bounce = 0; }
+        });
         player.x = level.spawn.x;
         player.y = level.spawn.y;
         player.vx = 0;
@@ -1017,10 +1195,42 @@
         player.scaleY = 1;
         player.sackSwing = 0;
         player.sackPop = 0;
-        level.platforms.forEach(p => {
-          if (p.type === 'crumbly') { p.state = 'idle'; p.timer = 0; }
-        });
+        cameraX = 0;
+        teaHitState = null;
+        treeAnimState = null;
+        particles.length = 0;
         updateHUD();
+        showLevelBanner();
+      }
+
+      function startLevelTransition(nextIdx) {
+        const nextLvl = LEVELS[nextIdx];
+        transitionTitle.textContent = nextLvl.name;
+        transitionSub.textContent = 'Neue Regale, mehr Tee – los geht’s!';
+        stageTransition.classList.add('show');
+        transitionState = {
+          timer: 0,
+          fadeInEnd: 0.45,
+          swapDone: false,
+          nextIdx,
+          duration: 1.55
+        };
+      }
+
+      function resetRun(fullReset = false) {
+        if (fullReset) {
+          won = false;
+          lost = false;
+          lives = MAX_LIVES;
+          deaths = 0;
+          transitionState = null;
+          stageTransition.classList.remove('show');
+          winOverlay.classList.remove('show');
+          loseOverlay.classList.remove('show');
+          loadLevel(0);
+        } else {
+          loadLevel(currentLevelIdx);
+        }
       }
 
       document.querySelectorAll('.char-card').forEach(card => {
@@ -1049,12 +1259,11 @@
         for (const s of snowflakes) {
           s.y += s.speed * dt;
           s.x += Math.sin(s.drift + performance.now() * 0.001) * 8 * dt;
-          if (s.y > 190) { s.y = -4; s.x = Math.random() * 2200; }
-          if (s.x < 0) s.x = 2200;
-          if (s.x > 2200) s.x = 0;
+          if (s.y > 190) { s.y = -4; s.x = Math.random() * 2500; }
+          if (s.x < 0) s.x = 2500;
+          if (s.x > 2500) s.x = 0;
         }
 
-        // Verzögertes Wiedererscheinen verlorener Items (keine Duplikate!)
         for (const it of level.items) {
           if (it.status === 'respawning') {
             it.respawnTimer -= dt;
@@ -1086,33 +1295,58 @@
 
         if (shakeTime > 0) shakeTime = Math.max(0, shakeTime - dt);
         if (flashAlpha > 0) flashAlpha = Math.max(0, flashAlpha - dt * 2.2);
+        if (treePulse > 0) treePulse = Math.max(0, treePulse - dt * 1.65);
 
         if (!gameStarted || lost) return;
+
+        if (transitionState) {
+          transitionState.timer += dt;
+          if (!transitionState.swapDone && transitionState.timer >= transitionState.fadeInEnd) {
+            transitionState.swapDone = true;
+            loadLevel(transitionState.nextIdx);
+          }
+          if (transitionState.timer >= transitionState.fadeInEnd + 0.55) {
+            stageTransition.classList.remove('show');
+          }
+          if (transitionState.timer >= transitionState.duration) {
+            transitionState = null;
+          }
+          return;
+        }
 
         if (treeAnimState) {
           applyPlayerPhysics(dt, false);
           treeAnimState.timer += dt;
           for (const entry of treeAnimState.animItems) {
-            const t = Math.max(0, Math.min(1, (treeAnimState.timer - entry.delay) / 0.55));
+            const t = Math.max(0, Math.min(1, (treeAnimState.timer - entry.delay) / 0.5));
             if (t >= 1 && !entry.done) {
               entry.done = true;
               entry.item.status = 'delivered';
-              spawnParticles(entry.targetX, entry.targetY, 10, {
-                color: '#f4c95d',
-                speedMin: 30,
-                speedMax: 95,
-                gravity: 60
+              treePulse = Math.min(1.35, treePulse + 0.78);
+              SFX.deliverSnap(treeAnimState.animItems.indexOf(entry));
+              spawnParticles(entry.targetX, entry.targetY, 14, {
+                color: '#fff3b0',
+                speedMin: 35,
+                speedMax: 115,
+                gravity: 50
               });
               updateHUD();
             }
           }
-          if (treeAnimState.timer >= treeAnimState.duration && player.onGround && !treeAnimState.overlayShown) {
-            treeAnimState.overlayShown = true;
-            won = true;
-            winDetails.textContent = deaths === 0
-              ? 'Perfekter Lauf mit allen 3 Herzen!'
-              : `Geschafft mit ${lives} übrigen ${lives === 1 ? 'Herz' : 'Herzen'}.`;
-            winOverlay.classList.add('show');
+          if (treeAnimState.timer >= treeAnimState.duration && !treeAnimState.completed) {
+            treeAnimState.completed = true;
+            const isFinal = treeAnimState.isFinalLevel;
+            treeAnimState = null;
+            SFX.levelClear();
+            if (isFinal) {
+              won = true;
+              winDetails.textContent = deaths === 0
+                ? 'Perfekter Lauf durch beide Level mit allen 3 Herzen!'
+                : `Geschafft mit ${lives} übrigen ${lives === 1 ? 'Herz' : 'Herzen'}.`;
+              winOverlay.classList.add('show');
+            } else if (currentLevelIdx + 1 < LEVELS.length) {
+              startLevelTransition(currentLevelIdx + 1);
+            }
           }
           return;
         }
@@ -1141,7 +1375,7 @@
               if (p.type === 'crumbly') { p.state = 'idle'; p.timer = 0; }
             });
           }
-          const maxCamX = Math.max(0, WORLD_W - viewW);
+          const maxCamX = Math.max(0, level.worldW - viewW);
           const targetCamX = Math.max(0, Math.min(maxCamX, player.x + player.w / 2 - viewW * 0.42));
           cameraX += (targetCamX - cameraX) * Math.min(1, dt * 6);
           return;
@@ -1184,7 +1418,7 @@
 
         applyPlayerPhysics(dt, true);
 
-        const maxCamX = Math.max(0, WORLD_W - viewW);
+        const maxCamX = Math.max(0, level.worldW - viewW);
         const targetCamX = Math.max(0, Math.min(maxCamX, player.x + player.w / 2 - viewW * 0.42));
         cameraX += (targetCamX - cameraX) * Math.min(1, dt * 7.5);
 
@@ -1202,6 +1436,7 @@
               it.status = 'carried';
               player.sackPop = 1;
               player.sackSwing = 0.42;
+              SFX.pickup();
               spawnParticles(it.x, it.y, 12, {
                 color: '#f4c95d',
                 speedMin: 35, speedMax: 110,
@@ -1216,19 +1451,11 @@
         if (hit(player, level.tree)) {
           const carried = level.items.filter(it => it.status === 'carried');
           if (carried.length > 0) {
+            carried.forEach(it => it.status = 'delivering');
             player.sackPop = 0.5;
             updateHUD();
-            if (getCounts().delivered + carried.length >= level.items.length) {
-              startTreeFinishAnimation(carried);
-            } else {
-              carried.forEach(it => it.status = 'delivered');
-              updateHUD();
-              spawnParticles(level.tree.x + 34, level.tree.y + 40, 14, {
-                color: '#f4c95d',
-                speedMin: 40, speedMax: 120,
-                gravity: 80
-              });
-            }
+            const isFinal = getCounts().delivered >= level.items.length;
+            startTreeDeliveryAnimation(carried, isFinal);
           }
         }
       }
@@ -1545,9 +1772,9 @@
 
       function drawBackground(viewW) {
         const grad = ctx.createLinearGradient(0, 0, 0, WORLD_H);
-        grad.addColorStop(0, '#0d1b18');
-        grad.addColorStop(0.6, '#142924');
-        grad.addColorStop(1, '#1a2f28');
+        grad.addColorStop(0, level.bgTop);
+        grad.addColorStop(0.6, level.bgMid);
+        grad.addColorStop(1, level.bgBot);
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, viewW, WORLD_H);
 
@@ -1725,6 +1952,22 @@
         }
 
         const tr = level.tree;
+        if (treePulse > 0) {
+          const pulseR = 54 + (1.35 - Math.min(1.35, treePulse)) * 42;
+          const aura = ctx.createRadialGradient(
+            tr.x + 34, tr.y + 56, 8,
+            tr.x + 34, tr.y + 56, pulseR
+          );
+          aura.addColorStop(0, `rgba(255, 240, 175, ${0.52 * Math.min(1, treePulse)})`);
+          aura.addColorStop(0.55, `rgba(244, 201, 93, ${0.24 * Math.min(1, treePulse)})`);
+          aura.addColorStop(1, 'rgba(244, 201, 93, 0)');
+          ctx.save();
+          ctx.fillStyle = aura;
+          ctx.beginPath();
+          ctx.arc(tr.x + 34, tr.y + 56, pulseR, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
         ctx.fillStyle = 'rgba(0,0,0,0.3)';
         ctx.beginPath();
         ctx.ellipse(tr.x + 34, tr.y + tr.h + 1, 32, 6.5, 0, 0, Math.PI * 2);
@@ -1745,10 +1988,15 @@
           ctx.closePath();
           ctx.fill();
         });
-        ctx.fillStyle = '#f4c95d';
+        const starScale = 1 + Math.min(1, treePulse) * 0.35;
+        ctx.save();
+        ctx.translate(tr.x + 34, tr.y + 2);
+        ctx.scale(starScale, starScale);
+        ctx.fillStyle = treePulse > 0.15 ? '#fff7c2' : '#f4c95d';
         ctx.beginPath();
-        ctx.arc(tr.x + 34, tr.y + 2, 7, 0, Math.PI * 2);
+        ctx.arc(0, 0, 7, 0, Math.PI * 2);
         ctx.fill();
+        ctx.restore();
 
         const delivered = level.items.filter(it => it.status === 'delivered');
         delivered.forEach((it) => {
@@ -1772,7 +2020,7 @@
         if (treeAnimState) {
           for (const entry of treeAnimState.animItems) {
             if (entry.done) continue;
-            const rawT = Math.max(0, Math.min(1, (treeAnimState.timer - entry.delay) / 0.55));
+            const rawT = Math.max(0, Math.min(1, (treeAnimState.timer - entry.delay) / 0.5));
             const ease = 1 - Math.pow(1 - rawT, 3);
             const arcY = -Math.sin(rawT * Math.PI) * 55;
             const ix = entry.startX + (entry.targetX - entry.startX) * ease;
