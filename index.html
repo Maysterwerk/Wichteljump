@@ -1657,13 +1657,13 @@
         }
       }
 
-      document.querySelectorAll('.diff-btn').forEach(btn => {
+      document.querySelectorAll('#startOverlay .diff-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           if (gameStarted && !won && !lost) {
             showToast('Schwierigkeit nur vor dem Start änderbar.');
             return;
           }
-          document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('selected'));
+          document.querySelectorAll('#startOverlay .diff-btn').forEach(b => b.classList.remove('selected'));
           btn.classList.add('selected');
           currentDiff = btn.dataset.diff;
           MAX_LIVES = DIFFICULTIES[currentDiff].maxLives;
@@ -1690,7 +1690,7 @@
         charBtn.disabled = locked;
         charBtn.style.opacity = locked ? '0.45' : '1';
         charBtn.style.pointerEvents = locked ? 'none' : 'auto';
-        document.querySelectorAll('.diff-btn').forEach(btn => {
+        document.querySelectorAll('#startOverlay .diff-btn').forEach(btn => {
           btn.disabled = locked;
           btn.style.opacity = locked ? '0.55' : '1';
           btn.style.cursor = locked ? 'not-allowed' : 'pointer';
@@ -2010,10 +2010,10 @@
           const cbox = { x: cp.x - 18, y: cp.y - 24, w: 36, h: 52 };
           if (hit(player, cbox)) {
             cp.lit = true;
-            // Bereits eingesammelte oder vor der Laterne liegende Items beim Checkpoint dauerhaft sichern
+            // Bereits eingesammelte oder vor der Laterne liegende Items im Sack sichern (nicht direkt am Baum ablegen)
             level.items.forEach(it => {
-              if (it.status === 'carried' || (it.status === 'world' && it.x < cp.x - 24)) {
-                it.status = 'delivered';
+              if (it.status === 'world' && it.x < cp.x - 24) {
+                it.status = 'carried';
               }
             });
             checkpoint = {
@@ -2642,14 +2642,43 @@
             ctx.fillRect(p.x, p.y, p.w, 4);
           }
         } else if (p.type === 'crumbly' && !DIFFICULTIES[currentDiff].disableCrumbly) {
+          const holdMax = Math.max(0.05, DIFFICULTIES[currentDiff].crumblyHold || 0.6);
+          const prog = p.state === 'shaking' ? Math.max(0, Math.min(1, 1 - (p.timer / holdMax))) : 0;
           const g = ctx.createLinearGradient(0, p.y, 0, p.y + p.h);
-          g.addColorStop(0, '#d8b07a');
-          g.addColorStop(1, '#9c6c39');
+          g.addColorStop(0, p.state === 'shaking' ? '#e6bc7e' : '#d8b07a');
+          g.addColorStop(1, '#8c5d2d');
           ctx.fillStyle = g;
           ctx.beginPath();
           ctx.roundRect(p.x, p.y, p.w, p.h, 4);
           ctx.fill();
-          ctx.strokeStyle = p.state === 'shaking' ? '#ffda9e' : '#5e3b1f';
+
+          // Risse (immer leicht sichtbar, beim Wackeln deutlicher & dunkler)
+          ctx.save();
+          ctx.strokeStyle = p.state === 'shaking' ? 'rgba(42, 20, 8, 0.92)' : 'rgba(66, 38, 16, 0.62)';
+          ctx.lineWidth = p.state === 'shaking' ? 2.1 : 1.35;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          const segs = Math.max(2, Math.floor(p.w / 32));
+          for (let i = 1; i <= segs; i++) {
+            const cx = p.x + (p.w * i) / (segs + 1);
+            ctx.beginPath();
+            ctx.moveTo(cx - 3, p.y + 1);
+            ctx.lineTo(cx + 2, p.y + p.h * 0.48);
+            ctx.lineTo(cx - 4, p.y + p.h * 0.78);
+            if (p.state === 'shaking' || i % 2 === 1) {
+              ctx.lineTo(cx + 3, p.y + p.h - 1);
+            }
+            ctx.stroke();
+            if (prog > 0.25) {
+              ctx.beginPath();
+              ctx.moveTo(cx + 1, p.y + p.h * 0.45);
+              ctx.lineTo(cx + 9 * prog, p.y + p.h * 0.22);
+              ctx.stroke();
+            }
+          }
+          ctx.restore();
+
+          ctx.strokeStyle = p.state === 'shaking' ? '#ffcf70' : '#5e3b1f';
           ctx.lineWidth = 2;
           ctx.stroke();
         } else if (p.type === 'spring') {
@@ -3234,6 +3263,12 @@
       const padOverlay = document.getElementById('padOverlay');
       const padMenuBtn = document.getElementById('padMenuBtn');
       const closePadBtn = document.getElementById('closePadBtn');
+      document.querySelectorAll('.pad-pos-btn').forEach(b => {
+        b.disabled = false;
+        b.style.opacity = '';
+        b.style.pointerEvents = 'auto';
+        b.style.cursor = 'pointer';
+      });
       if (padMenuBtn && padOverlay) {
         padMenuBtn.addEventListener('click', () => padOverlay.classList.add('show'));
       }
