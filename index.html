@@ -655,7 +655,7 @@
 
   <div class="overlay" id="loseOverlay">
     <h2>Oh nein – Tee-Pause!</h2>
-    <p>Alle 3 Herzen sind verbraucht. Versuch es gleich noch einmal!</p>
+    <p id="loseDetails">Alle 3 Herzen sind verbraucht. Versuch es gleich noch einmal!</p>
     <button class="primary-btn" id="retryBtn" type="button">Nochmal versuchen</button>
   </div>
 
@@ -1748,6 +1748,8 @@
             teaHitState = null;
             if (lives <= 0) {
               lost = true;
+              const loseDetails = document.getElementById('loseDetails');
+              if (loseDetails) loseDetails.textContent = `Alle ${MAX_LIVES} Herzen sind verbraucht. Versuch es gleich noch einmal!`;
               syncRunLockUI();
               loseOverlay.classList.add('show');
               return;
@@ -1817,7 +1819,7 @@
         }
 
         if (!DIFFICULTIES[currentDiff].disableMovers) {
-          if (!DIFFICULTIES[currentDiff].disableMovers) { for (const m of (level.movers || [])) {
+          for (const m of (level.movers || [])) {
             m.x += m.dir * (m.speed * DIFFICULTIES[currentDiff].moverSpeedMult) * dt;
             if (m.x <= m.minX) { m.x = m.minX; m.dir = 1; }
             if (m.x + m.w >= m.maxX) { m.x = m.maxX - m.w; m.dir = -1; }
