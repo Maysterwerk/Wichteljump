@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0c1714" />
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" href="./icon-192.png" />
-  <title>Wichtel-Sprung – PWA v27</title>
+  <title>Wichtel-Sprung – PWA v28</title>
   <style>
     :root {
       --bg: #0c1714;
@@ -757,6 +757,7 @@
       <button class="diff-btn selected" data-diff="normal" type="button">Normal · 3 ❤️</button>
       <button class="diff-btn" data-diff="hard" type="button">Knackig · 2 ❤️</button>
     </div>
+    <div id="errBanner" style="display:none;background:#7f1d1d;color:#fecaca;border:1px solid #f87171;border-radius:8px;padding:6px 10px;font-size:11px;max-width:90vw;word-break:break-word;"></div>
     <button class="primary-btn" id="startGameBtn" type="button">Los geht’s</button>
   </div>
 
@@ -792,6 +793,21 @@
 
   <script>
     (() => {
+      
+      function showFatalError(msg) {
+        const eb = document.getElementById('errBanner');
+        if (eb) {
+          eb.style.display = 'block';
+          eb.textContent = 'Fehler: ' + msg;
+        }
+      }
+      window.addEventListener('error', (ev) => {
+        showFatalError((ev.message || 'Unbekannter Fehler') + (ev.lineno ? ' (Zeile ' + ev.lineno + ')' : ''));
+      });
+      window.addEventListener('unhandledrejection', (ev) => {
+        showFatalError('Promise-Fehler: ' + (ev.reason && ev.reason.message ? ev.reason.message : String(ev.reason)));
+      });
+
       const canvas = document.getElementById('game');
       const ctx = canvas.getContext('2d');
       const itemSlotsEl = document.getElementById('itemSlots');
@@ -2558,6 +2574,7 @@
       }
 
       function drawPreviews() {
+        try {
         const gCtx = document.getElementById('previewGirl').getContext('2d');
         const bCtx = document.getElementById('previewBoy').getContext('2d');
         gCtx.clearRect(0, 0, 88, 88);
@@ -2574,6 +2591,7 @@
         bCtx.scale(1.26, 1.26);
         drawCharacterFigure(bCtx, 'boy', { showSack: false });
         bCtx.restore();
+        } catch (e) { showFatalError('Vorschau: ' + e.message); }
       }
       drawPreviews();
 
@@ -3614,8 +3632,12 @@
       function loop(now) {
         const dt = Math.min((now - last) / 1000, 0.05);
         last = now;
-        update(dt);
-        draw();
+        try {
+          update(dt);
+          draw();
+        } catch (e) {
+          showFatalError('Loop: ' + e.message);
+        }
         requestAnimationFrame(loop);
       }
       // Steuer-Buttons Höhe (Oben / Mitte / Unten + freies Ziehen)

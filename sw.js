@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'wichtel-sprung-v27';
+const CACHE_VERSION = 'wichtel-sprung-v28';
 const STATIC_ASSETS = [
   './',
   './index.html',
