@@ -79,3 +79,5 @@ self.addEventListener('fetch', (event) => {
     })()
   );
 });
+
+// cache bumped to v27

@@ -738,7 +738,7 @@
 
   <div class="overlay show" id="startOverlay">
     <h2>Wer soll heute springen?</h2>
-    <p>4 Level warten: <strong>Wohnzimmer-Regal</strong>, <strong>Kamin-Galerie</strong>, <strong>Winterwald im Schnee</strong> &amp; <strong>Dachboden</strong> – inkl. Keks-Power-Ups &amp; Level-Auswahl!</p>
+    <p>5 Level warten: <strong>Wohnzimmer-Regal</strong>, <strong>Kamin-Galerie</strong>, <strong>Winterwald im Schnee</strong>, <strong>Dachboden</strong> &amp; <strong>Plätzchen-Werkstatt</strong> – inkl. Keks-Power-Ups &amp; Level-Auswahl!</p>
     <div class="char-grid">
       <button class="char-card selected" data-variant="girl" type="button">
         <canvas id="previewGirl" width="88" height="88"></canvas>
@@ -1088,7 +1088,76 @@
           movers: [
             { kind: 'mouse', x: 10.2 * TILE, y: 7.62 * TILE, w: 30, h: 18, minX: 9.2 * TILE, maxX: 12.5 * TILE, speed: 90, dir: 1, phase: 0.4 },
             { kind: 'mouse', x: 22.8 * TILE, y: 7.62 * TILE, w: 30, h: 18, minX: 21.0 * TILE, maxX: 25.2 * TILE, speed: 94, dir: -1, phase: 1.8 },
-            { kind: 'bird', x: 38.5 * TILE, y: 2.6 * TILE, w: 36, h: 22, minX: 35.5 * TILE, maxX: 46.5 * TILE, speed: 112, dir: 1, phase: 0.9 }
+            { kind: 'bat', x: 38.5 * TILE, y: 2.6 * TILE, w: 36, h: 22, minX: 35.5 * TILE, maxX: 46.5 * TILE, speed: 114, dir: 1, phase: 0.9 }
+          ]
+        },
+        {
+          id: 5,
+          name: 'Level 5: Plätzchen-Werkstatt',
+          worldW: 58 * TILE,
+          bgTop: '#1f1410',
+          bgMid: '#332018',
+          bgBot: '#462b1f',
+          spawn: { x: 1.2 * TILE, y: 7 * TILE },
+          tree: { x: 54.8 * TILE, y: 5.7 * TILE, w: 68, h: 112 },
+          platforms: [
+            // Boden mit zwei Lücken
+            { x: 0, y: 8 * TILE, w: 18.5 * TILE, h: 1 * TILE, type: 'solid' },
+            { x: 21.2 * TILE, y: 8 * TILE, w: 16.0 * TILE, h: 1 * TILE, type: 'solid' },
+            { x: 39.8 * TILE, y: 8 * TILE, w: 18.2 * TILE, h: 1 * TILE, type: 'solid' },
+
+            // Arbeitsplatten & Keks-Plattformen
+            { x: 2.8 * TILE, y: 6.2 * TILE, w: 2.1 * TILE, h: 18, type: 'solid' },
+            { x: 6.0 * TILE, y: 4.8 * TILE, w: 2.1 * TILE, h: 16, type: 'crumbly', state: 'idle', timer: 0 },
+            { x: 9.6 * TILE, y: 7.65 * TILE, w: 1.35 * TILE, h: 16, type: 'spring', bounce: 0 },
+            { x: 12.0 * TILE, y: 4.9 * TILE, w: 2.2 * TILE, h: 18, type: 'solid' },
+            { x: 15.5 * TILE, y: 3.9 * TILE, w: 2.0 * TILE, h: 16, type: 'crumbly', state: 'idle', timer: 0 },
+
+            // Brücke über Lücke 1
+            { x: 18.7 * TILE, y: 6.1 * TILE, w: 2.2 * TILE, h: 18, type: 'solid' },
+
+            // Mittelteil
+            { x: 23.2 * TILE, y: 7.65 * TILE, w: 1.35 * TILE, h: 16, type: 'spring', bounce: 0 },
+            { x: 25.4 * TILE, y: 4.8 * TILE, w: 2.1 * TILE, h: 18, type: 'solid' },
+            { x: 28.8 * TILE, y: 3.7 * TILE, w: 2.0 * TILE, h: 16, type: 'crumbly', state: 'idle', timer: 0 },
+            { x: 32.2 * TILE, y: 5.2 * TILE, w: 2.2 * TILE, h: 18, type: 'solid' },
+            { x: 35.2 * TILE, y: 7.65 * TILE, w: 1.35 * TILE, h: 16, type: 'spring', bounce: 0 },
+
+            // Brücke über Lücke 2
+            { x: 37.5 * TILE, y: 5.8 * TILE, w: 2.0 * TILE, h: 16, type: 'crumbly', state: 'idle', timer: 0 },
+
+            // Finale zum Baum
+            { x: 41.5 * TILE, y: 4.6 * TILE, w: 2.2 * TILE, h: 18, type: 'solid' },
+            { x: 45.0 * TILE, y: 3.8 * TILE, w: 2.0 * TILE, h: 16, type: 'crumbly', state: 'idle', timer: 0 },
+            { x: 48.2 * TILE, y: 5.4 * TILE, w: 2.2 * TILE, h: 18, type: 'solid' },
+            { x: 51.6 * TILE, y: 6.5 * TILE, w: 1.8 * TILE, h: 18, type: 'solid' }
+          ],
+          hazards: [
+            { x: 7.8 * TILE, y: 7.72 * TILE, w: 1.5 * TILE, h: 14, kind: 'jam' },
+            { x: 13.8 * TILE, y: 7.66 * TILE, w: 1.45 * TILE, h: 16, kind: 'ember' },
+            { x: 26.8 * TILE, y: 7.72 * TILE, w: 1.55 * TILE, h: 14, kind: 'jam' },
+            { x: 30.8 * TILE, y: 7.62 * TILE, w: 1.15 * TILE, h: 18, kind: 'candle' },
+            { x: 42.8 * TILE, y: 7.72 * TILE, w: 1.55 * TILE, h: 14, kind: 'jam' },
+            { x: 46.6 * TILE, y: 7.66 * TILE, w: 1.5 * TILE, h: 16, kind: 'ember' }
+          ],
+          items: [
+            { id: 501, x: 3.85 * TILE, y: 5.2 * TILE, kind: 'bauble', color: '#ffd166', status: 'world', respawnTimer: 0 },
+            { id: 502, x: 7.05 * TILE, y: 3.8 * TILE, kind: 'gift', color: '#ff5d8f', status: 'world', respawnTimer: 0 },
+            { id: 503, x: 13.1 * TILE, y: 3.9 * TILE, kind: 'bauble', color: '#06d6a0', status: 'world', respawnTimer: 0 },
+            { id: 504, x: 19.8 * TILE, y: 5.1 * TILE, kind: 'gift', color: '#56c2ff', status: 'world', respawnTimer: 0 },
+            { id: 505, x: 26.45 * TILE, y: 3.8 * TILE, kind: 'bauble', color: '#f4c95d', status: 'world', respawnTimer: 0 },
+            { id: 506, x: 29.8 * TILE, y: 2.7 * TILE, kind: 'gift', color: '#c77dff', status: 'world', respawnTimer: 0 },
+            { id: 507, x: 38.5 * TILE, y: 4.8 * TILE, kind: 'bauble', color: '#ff8a5b', status: 'world', respawnTimer: 0 },
+            { id: 508, x: 46.0 * TILE, y: 2.8 * TILE, kind: 'gift', color: '#4cc9f0', status: 'world', respawnTimer: 0 }
+          ],
+          heartBoxes: [
+            { id: 'hb5', x: 33.2 * TILE, y: 3.2 * TILE, w: 32, h: 32, opened: false, bump: 0 }
+          ],
+          candyBoost: { x: 40.6 * TILE, y: 6.85 * TILE, taken: false },
+          movers: [
+            { kind: 'mouse', x: 11.4 * TILE, y: 7.62 * TILE, w: 30, h: 18, minX: 9.8 * TILE, maxX: 13.4 * TILE, speed: 92, dir: 1, phase: 0.5 },
+            { kind: 'bat', x: 24.5 * TILE, y: 2.7 * TILE, w: 36, h: 22, minX: 21.8 * TILE, maxX: 30.5 * TILE, speed: 118, dir: -1, phase: 1.3 },
+            { kind: 'bat', x: 43.5 * TILE, y: 2.6 * TILE, w: 36, h: 22, minX: 40.2 * TILE, maxX: 49.8 * TILE, speed: 126, dir: 1, phase: 2.2 }
           ]
         }
       ];
@@ -1177,8 +1246,8 @@
 
       let selectedVariant = 'girl';
       let gameStarted = false;
-      const activePowerups = { shield: 0, jump: 0, magnet: 0 };
-      const POWERUP_DUR = { shield: 6.0, jump: 7.5, magnet: 7.0 };
+      const activePowerups = { shield: 0, jump: 0, magnet: 0, candy: 0 };
+      const POWERUP_DUR = { shield: 6.0, jump: 7.5, magnet: 7.0, candy: 4.5 };
       let checkpoint = null;
       let levelPowerups = [];
       let levelCheckpoints = [];
@@ -1409,7 +1478,8 @@
         const defs = [
           { key: 'shield', icon: '⭐', label: 'Schutz', color: '#f4c95d' },
           { key: 'jump', icon: '🍪', label: 'Sprung+', color: '#6fe39c' },
-          { key: 'magnet', icon: '🧲', label: 'Magnet', color: '#56c2ff' }
+          { key: 'magnet', icon: '🧲', label: 'Magnet', color: '#56c2ff' },
+          { key: 'candy', icon: '🍬', label: 'Zucker-Boost', color: '#ff5d8f' }
         ];
         const parts = [];
         for (const d of defs) {
@@ -1422,7 +1492,7 @@
       }
 
       function applyPlayerPhysics(dt, allowInput = true) {
-        const moveSpeed = 250;
+        const moveSpeed = activePowerups.candy > 0 ? 345 : 250;
         const gravity = 1350;
         const jumpForce = activePowerups.jump > 0 ? -615 : -525;
 
@@ -1583,7 +1653,7 @@
         if (lives <= 0) {
           showToast('Oh nein – das letzte Herz ist weg!');
         } else {
-          const hitLabel = kind === 'bird' ? 'Erwischt von der Eule!' : (kind === 'mouse' ? 'Über die Maus gestolpert!' : (kind === 'gap' ? 'In die Lücke gefallen!' : (kind === 'ember' ? 'Heiße Glut!' : (kind === 'candle' ? 'Heiße Kerze!' : (kind === 'ice' ? 'Eisige Pfütze!' : 'Nasser Tee!')))));
+          const hitLabel = kind === 'bat' ? 'Erwischt von der Fledermaus!' : (kind === 'bird' ? 'Erwischt von der Eule!' : (kind === 'mouse' ? 'Über die Maus gestolpert!' : (kind === 'gap' ? 'In die Lücke gefallen!' : (kind === 'ember' ? 'Heiße Glut!' : (kind === 'candle' ? 'Heiße Kerze!' : (kind === 'ice' ? 'Eisige Pfütze!' : 'Nasser Tee!')))));
           showToast(
             dropped.length > 0
               ? `${hitLabel} −1 Herz · ${dropped.length} Sache${dropped.length === 1 ? '' : 'n'} rausgepurzelt.`
@@ -1729,6 +1799,8 @@
         activePowerups.shield = 0;
         activePowerups.jump = 0;
         activePowerups.magnet = 0;
+        activePowerups.candy = 0;
+        if (level.candyBoost) level.candyBoost.taken = false;
         updatePowerupHUD();
 
         player.x = level.spawn.x;
@@ -2088,14 +2160,23 @@
 
         for (const h of level.hazards) {
           if (hit(player, h)) {
-            startTeaHitSequence(h.kind);
-            return;
+            if (h.kind === 'jam') {
+              player.vx *= 0.45;
+              if (!player._jamToastCd || player._jamToastCd <= 0) {
+                player._jamToastCd = 1.4;
+                showToast('🍓 Marmeladen-Klecks! Kurz abgebremst …');
+              }
+            } else {
+              startTeaHitSequence(h.kind);
+              return;
+            }
           }
         }
+        if (player._jamToastCd > 0) player._jamToastCd = Math.max(0, player._jamToastCd - dt);
 
         if (!DIFFICULTIES[currentDiff].disableMovers) {
           for (const m of (level.movers || [])) {
-            const bobY = m.kind === 'bird' ? Math.sin(performance.now() * 0.006 + m.phase) * 8 : 0;
+            const bobY = (m.kind === 'bird' || m.kind === 'bat') ? Math.sin(performance.now() * 0.007 + m.phase) * 8 : 0;
             const box = { x: m.x + 3, y: m.y + bobY + 2, w: m.w - 6, h: m.h - 4 };
             if (hit(player, box)) {
               startTeaHitSequence(m.kind);
@@ -2106,13 +2187,27 @@
 
         // Power-Up-Timer runterzählen
         let puChanged = false;
-        for (const k of ['shield', 'jump', 'magnet']) {
+        for (const k of ['shield', 'jump', 'magnet', 'candy']) {
           if (activePowerups[k] > 0) {
             activePowerups[k] = Math.max(0, activePowerups[k] - dt);
             puChanged = true;
           }
         }
         if (puChanged) updatePowerupHUD();
+
+        // Zuckerstangen-Boost in Level 5
+        if (level.candyBoost && !level.candyBoost.taken) {
+          const cb = level.candyBoost;
+          const cbox = { x: cb.x - 18, y: cb.y - 18, w: 36, h: 36 };
+          if (hit(player, cbox)) {
+            cb.taken = true;
+            activePowerups.candy = POWERUP_DUR.candy;
+            SFX.heartUp();
+            showToast('🍬 Zuckerstangen-Boost! Tempo & Sprung-Schwung!');
+            spawnParticles(cb.x, cb.y, 16, { color: '#ff5d8f', speedMin: 40, speedMax: 130, gravity: 40 });
+            updatePowerupHUD();
+          }
+        }
 
         // Power-Ups aufsammeln
         for (const pu of levelPowerups) {
@@ -2674,6 +2769,35 @@
             ctx.fillStyle = 'rgba(130, 86, 48, 0.45)';
             ctx.fillRect(bx + 210, WORLD_H - 80, 44, 32);
           }
+        } else if (level.id === 5) {
+          // Level 5: Plätzchen-Werkstatt mit warmem Backofen-Schein, Mehlwölkchen & Ausstechformen
+          const bakeSpacing = 420;
+          const bakeOff = -(cameraX * 0.3) % bakeSpacing;
+          for (let kx = bakeOff - bakeSpacing; kx < viewW + bakeSpacing; kx += bakeSpacing) {
+            ctx.save();
+            ctx.translate(kx + 80, 92);
+            // Backblech-Regal im Hintergrund
+            ctx.fillStyle = 'rgba(120, 82, 56, 0.35)';
+            ctx.fillRect(0, 0, 220, 12);
+            ctx.fillRect(0, 74, 220, 10);
+            // Ausstechform-Silhouetten (Stern & Herz)
+            ctx.strokeStyle = 'rgba(244, 201, 93, 0.38)';
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.arc(54, 44, 16, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.roundRect(126, 28, 32, 32, 6);
+            ctx.stroke();
+            // Mehlstaub-Pünktchen
+            ctx.fillStyle = 'rgba(255, 248, 235, 0.24)';
+            for (let i = 0; i < 6; i++) {
+              ctx.beginPath();
+              ctx.arc(28 + i * 32, 118 + (i % 3) * 18, 2.2, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            ctx.restore();
+          }
         } else {
           // Level 2: Warme Kamin-Galerie mit Backstein-Akzenten, Kaminbögen & Goldrahmen
           const nowF = performance.now() * 0.005;
@@ -3017,6 +3141,23 @@
           return;
         }
 
+        if (h.kind === 'jam') {
+          // Glänzender roter Marmeladen-Klecks (verlangsamt kurz statt Schaden)
+          const jg = ctx.createRadialGradient(cx, baseY, 4, cx, baseY, h.w * 0.56);
+          jg.addColorStop(0, '#ff4d6d');
+          jg.addColorStop(0.6, '#c9184a');
+          jg.addColorStop(1, '#800f2f');
+          ctx.fillStyle = jg;
+          ctx.beginPath();
+          ctx.ellipse(cx, baseY + 1, h.w * 0.54, 6.2, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = 'rgba(255, 210, 220, 0.55)';
+          ctx.beginPath();
+          ctx.ellipse(cx - h.w * 0.14, baseY - 1, h.w * 0.18, 1.8, -0.06, 0, Math.PI * 2);
+          ctx.fill();
+          return;
+        }
+
         // Verbesserte Tee-Pfütze mit Tiefenverlauf, Glanz & umgefallener Porzellan-Tasse
         const pg = ctx.createRadialGradient(cx, baseY, 4, cx, baseY, h.w * 0.55);
         pg.addColorStop(0, '#c45b2b');
@@ -3130,7 +3271,7 @@
         }
 
         if (!DIFFICULTIES[currentDiff].disableMovers) for (const m of (level.movers || [])) {
-          const bobY = m.kind === 'bird' ? Math.sin(performance.now() * 0.006 + m.phase) * 8 : 0;
+          const bobY = (m.kind === 'bird' || m.kind === 'bat') ? Math.sin(performance.now() * 0.007 + m.phase) * 8 : 0;
           const mx = m.x + m.w / 2;
           const my = m.y + bobY + m.h / 2;
           ctx.save();
@@ -3164,6 +3305,34 @@
             ctx.beginPath();
             ctx.arc(13.5, 2, 2, 0, Math.PI * 2);
             ctx.fill();
+          } else if (m.kind === 'bat') {
+            // Fledermaus mit Flügelschlag & Ohren
+            const wing = Math.sin(performance.now() * 0.022 + m.phase) * 11;
+            ctx.fillStyle = '#2d2438';
+            ctx.beginPath();
+            ctx.moveTo(0, -3);
+            ctx.quadraticCurveTo(-18, -14 + wing, -22, 4 + wing * 0.4);
+            ctx.quadraticCurveTo(-10, 6, 0, 5);
+            ctx.quadraticCurveTo(10, 6, 22, 4 + wing * 0.4);
+            ctx.quadraticCurveTo(18, -14 + wing, 0, -3);
+            ctx.closePath();
+            ctx.fill();
+            // Körper
+            ctx.fillStyle = '#3f324d';
+            ctx.beginPath();
+            ctx.ellipse(0, 1, 9, 7, 0, 0, Math.PI * 2);
+            ctx.fill();
+            // Ohren
+            ctx.beginPath();
+            ctx.moveTo(-5, -4); ctx.lineTo(-7, -11); ctx.lineTo(-1, -5);
+            ctx.moveTo(5, -4); ctx.lineTo(7, -11); ctx.lineTo(1, -5);
+            ctx.fill();
+            // Leuchtende Augen
+            ctx.fillStyle = '#ffd166';
+            ctx.beginPath();
+            ctx.arc(3.5, 0, 1.8, 0, Math.PI * 2);
+            ctx.arc(-2.5, 0, 1.8, 0, Math.PI * 2);
+            ctx.fill();
           } else {
             // Fliegender Vogel / Schneeeule
             const wing = Math.sin(performance.now() * 0.018 + m.phase) * 9;
@@ -3195,7 +3364,55 @@
           ctx.restore();
         }
 
+        if (level.candyBoost && !level.candyBoost.taken) {
+          const cb = level.candyBoost;
+          const cy = cb.y + Math.sin(performance.now() * 0.006) * 4;
+          ctx.save();
+          ctx.translate(cb.x, cy);
+          const cg = ctx.createRadialGradient(0, 0, 3, 0, 0, 24);
+          cg.addColorStop(0, 'rgba(255, 93, 143, 0.55)');
+          cg.addColorStop(1, 'rgba(255, 93, 143, 0)');
+          ctx.fillStyle = cg;
+          ctx.beginPath();
+          ctx.arc(0, 0, 24, 0, Math.PI * 2);
+          ctx.fill();
+          // Zuckerstange
+          ctx.strokeStyle = '#fff5f7';
+          ctx.lineWidth = 6.5;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(-4, 12);
+          ctx.lineTo(-4, -5);
+          ctx.arc(3, -5, 7, Math.PI, 0, false);
+          ctx.stroke();
+          ctx.strokeStyle = '#e63946';
+          ctx.setLineDash([5, 5]);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.restore();
+        }
+
         const tr = level.tree;
+        if (level.id === 5) {
+          // Finaler Festtags-Bogen / Bonus-Zieltor vor dem Baum
+          ctx.save();
+          ctx.strokeStyle = '#f4c95d';
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.arc(tr.x + 34, tr.y + 58, 52, Math.PI * 1.05, Math.PI * 1.95);
+          ctx.stroke();
+          const lights = 7;
+          for (let i = 0; i <= lights; i++) {
+            const ang = Math.PI * 1.05 + (i / lights) * (Math.PI * 0.9);
+            const lx = tr.x + 34 + Math.cos(ang) * 52;
+            const ly = tr.y + 58 + Math.sin(ang) * 52;
+            ctx.fillStyle = i % 2 === 0 ? '#ff5d8f' : '#fff3b0';
+            ctx.beginPath();
+            ctx.arc(lx, ly, 3.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
         if (treePulse > 0) {
           const pulseR = 54 + (1.35 - Math.min(1.35, treePulse)) * 42;
           const aura = ctx.createRadialGradient(
