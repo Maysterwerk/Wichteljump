@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0c1714" />
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" href="./icon-192.png" />
-  <title>Wichtel-Sprung – PWA v17</title>
+  <title>Wichtel-Sprung – PWA v18</title>
   <style>
     :root {
       --bg: #0c1714;
@@ -481,6 +481,69 @@
       .rotate-guard { display: flex; }
       .shell, .overlay { display: none !important; }
     }
+
+    /* Schwierigkeitsgrad-Auswahl im Start-Overlay */
+    .diff-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-top: 2px;
+    }
+    .diff-btn {
+      background: rgba(28, 52, 46, 0.85);
+      color: var(--text);
+      border: 1.5px solid rgba(255, 255, 255, 0.18);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.12s ease, background 0.12s ease;
+    }
+    .diff-btn.selected {
+      background: var(--accent);
+      color: #0c1714;
+      border-color: #fff3c4;
+      transform: translateY(-1px);
+    }
+
+    /* Power-Up Restzeit-Leiste im Spielfeld */
+    .powerup-hud {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      z-index: 14;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      pointer-events: none;
+    }
+    .pu-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(16, 32, 28, 0.86);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 999px;
+      padding: 3px 9px 3px 6px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #fff6e5;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    }
+    .pu-bar {
+      width: 54px;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.18);
+      overflow: hidden;
+    }
+    .pu-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--accent);
+    }
   </style>
 </head>
 <body>
@@ -520,6 +583,7 @@
     <!-- Freies Spielfeld in der Mitte -->
     <main class="stage">
       <canvas id="game"></canvas>
+      <div class="powerup-hud" id="powerupHud"></div>
       <div class="level-banner" id="levelBanner">Level 1: Großes Wohnzimmer-Regal</div>
       <div class="toast" id="teaToast">Uups – nasser Tee! Ungesicherte Sachen fallen raus …</div>
       <div class="stage-transition" id="stageTransition" aria-hidden="true">
@@ -561,7 +625,7 @@
 
   <div class="overlay show" id="startOverlay">
     <h2>Wer soll heute springen?</h2>
-    <p>3 Level warten: <strong>Wohnzimmer-Regal</strong>, <strong>Kamin-Galerie</strong> &amp; <strong>Winterwald im Schnee</strong> (3 Herzen).</p>
+    <p>3 Level warten: <strong>Wohnzimmer-Regal</strong>, <strong>Kamin-Galerie</strong> &amp; <strong>Winterwald im Schnee</strong> – inkl. Keks-Power-Ups!</p>
     <div class="char-grid">
       <button class="char-card selected" data-variant="girl" type="button">
         <canvas id="previewGirl" width="88" height="88"></canvas>
@@ -573,6 +637,11 @@
         <span class="char-title">Wichtel-Junge</span>
         <span class="char-sub">Zipfelmütze &amp; Wollschal</span>
       </button>
+    </div>
+    <div class="diff-row" role="radiogroup" aria-label="Schwierigkeitsgrad">
+      <button class="diff-btn" data-diff="easy" type="button">Entspannt · 5 ❤️</button>
+      <button class="diff-btn selected" data-diff="normal" type="button">Normal · 3 ❤️</button>
+      <button class="diff-btn" data-diff="hard" type="button">Knackig · 2 ❤️</button>
     </div>
     <button class="primary-btn" id="startGameBtn" type="button">Los geht’s</button>
   </div>
@@ -609,7 +678,38 @@
 
       const TILE = 48;
       const WORLD_H = 9 * TILE;
-      const MAX_LIVES = 3;
+      const DIFFICULTIES = {
+        easy: {
+          label: 'Entspannt',
+          maxLives: 5,
+          extraHeartBoxes: 2,
+          crumblyHold: 1.15,
+          crumblyRespawn: 1.35,
+          moverSpeedMult: 0.72,
+          dropCap: 2
+        },
+        normal: {
+          label: 'Normal',
+          maxLives: 3,
+          extraHeartBoxes: 0,
+          crumblyHold: 0.6,
+          crumblyRespawn: 2.0,
+          moverSpeedMult: 1.0,
+          dropCap: 99
+        },
+        hard: {
+          label: 'Knackig',
+          maxLives: 2,
+          extraHeartBoxes: 0,
+          crumblyHold: 0.36,
+          crumblyRespawn: 2.6,
+          moverSpeedMult: 1.28,
+          dropCap: 99
+        }
+      };
+      let currentDiff = 'normal';
+      let MAX_LIVES = DIFFICULTIES[currentDiff].maxLives;
+      const powerupHudEl = document.getElementById('powerupHud');
 
       const LEVELS = [
         {
@@ -865,6 +965,11 @@
 
       let selectedVariant = 'girl';
       let gameStarted = false;
+      const activePowerups = { shield: 0, jump: 0, magnet: 0 };
+      const POWERUP_DUR = { shield: 6.0, jump: 7.5, magnet: 7.0 };
+      let checkpoint = null;
+      let levelPowerups = [];
+      let levelCheckpoints = [];
 
       const player = {
         x: level.spawn.x,
@@ -1087,10 +1192,26 @@
         livesRowEl.innerHTML = heartsHtml;
       }
 
+      function updatePowerupHUD() {
+        const defs = [
+          { key: 'shield', icon: '⭐', label: 'Schutz', color: '#f4c95d' },
+          { key: 'jump', icon: '🍪', label: 'Sprung+', color: '#6fe39c' },
+          { key: 'magnet', icon: '🧲', label: 'Magnet', color: '#56c2ff' }
+        ];
+        const parts = [];
+        for (const d of defs) {
+          if (activePowerups[d.key] > 0) {
+            const pct = Math.max(0, Math.min(100, (activePowerups[d.key] / POWERUP_DUR[d.key]) * 100));
+            parts.push(`<div class="pu-pill"><span>${d.icon} ${d.label}</span><div class="pu-bar"><div class="pu-fill" style="width:${pct.toFixed(0)}%;background:${d.color}"></div></div></div>`);
+          }
+        }
+        powerupHudEl.innerHTML = parts.join('');
+      }
+
       function applyPlayerPhysics(dt, allowInput = true) {
         const moveSpeed = 250;
         const gravity = 1350;
-        const jumpForce = -525;
+        const jumpForce = activePowerups.jump > 0 ? -615 : -525;
 
         if (allowInput) {
           const dir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
@@ -1180,7 +1301,7 @@
                 player.onGround = true;
                 if (allowInput && p.type === 'crumbly' && p.state === 'idle') {
                   p.state = 'shaking';
-                  p.timer = 0.6;
+                  p.timer = DIFFICULTIES[currentDiff].crumblyHold;
                 }
               }
             }
@@ -1198,6 +1319,14 @@
 
       function startTeaHitSequence(kind = 'tea') {
         if (teaHitState || lost || transitionState) return;
+        if (kind !== 'gap' && activePowerups.shield > 0) {
+          spawnParticles(player.x + player.w / 2, player.y + player.h / 2, 10, {
+            color: '#f4c95d',
+            speedMin: 35, speedMax: 110,
+            gravity: 60
+          });
+          return;
+        }
         deaths++;
         lives = Math.max(0, lives - 1);
         SFX.teaHit();
@@ -1205,8 +1334,11 @@
         flashAlpha = 0.42;
 
         const dropped = [];
+        let droppedCount = 0;
+        const dropCap = DIFFICULTIES[currentDiff].dropCap;
         level.items.forEach((it, idx) => {
-          if (it.status === 'carried') {
+          if (it.status === 'carried' && droppedCount < dropCap) {
+            droppedCount++;
             it.status = 'respawning';
             it.respawnTimer = 2.6 + idx * 0.25;
             const angle = -Math.PI * 0.8 + idx * 0.45;
@@ -1288,6 +1420,30 @@
           hb.opened = false;
           hb.bump = 0;
         });
+        // Zusätzliche Herz-Kisten bei "Entspannt"
+        level.extraHeartBoxes = [];
+        if (DIFFICULTIES[currentDiff].extraHeartBoxes > 0) {
+          level.extraHeartBoxes.push(
+            { id: 'xhb1', x: Math.round(level.worldW * 0.32), y: 6.2 * TILE, w: 30, h: 30, opened: false, bump: 0 },
+            { id: 'xhb2', x: Math.round(level.worldW * 0.68), y: 6.0 * TILE, w: 30, h: 30, opened: false, bump: 0 }
+          );
+        }
+        // Power-Ups (Lebkuchen/Zimtstern-Schutz, Spritzgebäck-Sprung+, Magnet-Stern)
+        levelPowerups = [
+          { kind: 'shield', x: Math.round(level.worldW * 0.24), y: 6.7 * TILE, taken: false },
+          { kind: 'jump',   x: Math.round(level.worldW * 0.48), y: 6.4 * TILE, taken: false },
+          { kind: 'magnet', x: Math.round(level.worldW * 0.72), y: 6.5 * TILE, taken: false }
+        ];
+        // Checkpoint-Laterne in der Levelmitte
+        levelCheckpoints = [
+          { x: Math.round(level.worldW * 0.5), y: 7.05 * TILE, lit: false }
+        ];
+        checkpoint = { x: level.spawn.x, y: level.spawn.y };
+        activePowerups.shield = 0;
+        activePowerups.jump = 0;
+        activePowerups.magnet = 0;
+        updatePowerupHUD();
+
         player.x = level.spawn.x;
         player.y = level.spawn.y;
         player.vx = 0;
@@ -1334,6 +1490,16 @@
         }
       }
 
+      document.querySelectorAll('.diff-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('selected'));
+          btn.classList.add('selected');
+          currentDiff = btn.dataset.diff;
+          MAX_LIVES = DIFFICULTIES[currentDiff].maxLives;
+          lives = MAX_LIVES;
+          updateHUD();
+        });
+      });
       document.querySelectorAll('.char-card').forEach(card => {
         card.addEventListener('click', () => {
           document.querySelectorAll('.char-card').forEach(c => c.classList.remove('selected'));
@@ -1477,8 +1643,8 @@
               loseOverlay.classList.add('show');
               return;
             }
-            player.x = level.spawn.x;
-            player.y = level.spawn.y;
+            player.x = checkpoint ? checkpoint.x : level.spawn.x;
+            player.y = checkpoint ? checkpoint.y : level.spawn.y;
             player.vx = 0;
             player.vy = 0;
             player.scaleX = 1.15;
@@ -1511,7 +1677,7 @@
               }
               if (p.timer <= 0) {
                 p.state = 'gone';
-                p.timer = 2.0;
+                p.timer = DIFFICULTIES[currentDiff].crumblyRespawn;
                 spawnParticles(p.x + p.w / 2, p.y + p.h / 2, 10, {
                   color: '#c99355',
                   speedMin: 25, speedMax: 85,
@@ -1529,12 +1695,14 @@
         }
 
         for (const m of (level.movers || [])) {
-          m.x += m.dir * m.speed * dt;
+          m.x += m.dir * (m.speed * DIFFICULTIES[currentDiff].moverSpeedMult) * dt;
           if (m.x <= m.minX) { m.x = m.minX; m.dir = 1; }
           if (m.x + m.w >= m.maxX) { m.x = m.maxX - m.w; m.dir = -1; }
         }
 
-        for (const hb of (level.heartBoxes || [])) {
+        // Extra-Herz-Kisten (Entspannt) + reguläre Herz-Kisten
+        const allHBs = [...(level.heartBoxes || []), ...(level.extraHeartBoxes || [])];
+        for (const hb of allHBs) {
           if (hb.bump > 0) hb.bump = Math.max(0, hb.bump - dt * 5);
         }
 
@@ -1586,8 +1754,71 @@
           }
         }
 
+        // Power-Up-Timer runterzählen
+        let puChanged = false;
+        for (const k of ['shield', 'jump', 'magnet']) {
+          if (activePowerups[k] > 0) {
+            activePowerups[k] = Math.max(0, activePowerups[k] - dt);
+            puChanged = true;
+          }
+        }
+        if (puChanged) updatePowerupHUD();
+
+        // Power-Ups aufsammeln
+        for (const pu of levelPowerups) {
+          if (pu.taken) continue;
+          const pbox = { x: pu.x - 16, y: pu.y - 16, w: 32, h: 32 };
+          if (hit(player, pbox)) {
+            pu.taken = true;
+            activePowerups[pu.kind] = POWERUP_DUR[pu.kind];
+            SFX.heartUp();
+            const msg = pu.kind === 'shield' ? '⭐ Zimtstern-Schutz aktiv!'
+              : (pu.kind === 'jump' ? '🍪 Spritzgebäck: Sprung+ aktiv!' : '🧲 Magnet-Stern aktiv!');
+            showToast(msg);
+            spawnParticles(pu.x, pu.y, 14, { color: '#f4c95d', speedMin: 35, speedMax: 120, gravity: 50 });
+            updatePowerupHUD();
+          }
+        }
+
+        // Checkpoint-Laterne anzünden
+        for (const cp of levelCheckpoints) {
+          if (cp.lit) continue;
+          const cbox = { x: cp.x - 18, y: cp.y - 24, w: 36, h: 52 };
+          if (hit(player, cbox)) {
+            cp.lit = true;
+            checkpoint = { x: cp.x - player.w / 2, y: cp.y - 10 };
+            SFX.pickup();
+            showToast('🏮 Checkpoint gespeichert!');
+            spawnParticles(cp.x, cp.y, 16, { color: '#ffcf6e', speedMin: 25, speedMax: 95, gravity: 20 });
+          }
+        }
+
+        // Extra-Herz-Kisten (Entspannt)
+        for (const hb of (level.extraHeartBoxes || [])) {
+          if (hb.bump > 0) hb.bump = Math.max(0, hb.bump - dt * 5);
+          if (hb.opened) continue;
+          if (hit(player, hb) && lives < MAX_LIVES) {
+            hb.opened = true;
+            hb.bump = 1;
+            lives++;
+            SFX.heartUp();
+            showToast('Herz-Kiste! +1 Herz zurückgewonnen.');
+            spawnParticles(hb.x + hb.w / 2, hb.y + hb.h / 2, 14, { color: '#ff6b81', speedMin: 35, speedMax: 110, gravity: 50 });
+            updateHUD();
+          }
+        }
+
         for (const it of level.items) {
           if (it.status === 'world') {
+            if (activePowerups.magnet > 0) {
+              const dx = (player.x + player.w / 2) - it.x;
+              const dy = (player.y + player.h / 2) - it.y;
+              const dist = Math.hypot(dx, dy);
+              if (dist > 1 && dist < 170) {
+                it.x += (dx / dist) * 280 * dt;
+                it.y += (dy / dist) * 280 * dt;
+              }
+            }
             const box = { x: it.x - 14, y: it.y - 14, w: 28, h: 28 };
             if (hit(player, box)) {
               it.status = 'carried';
@@ -2562,7 +2793,71 @@
           }
         }
 
+        // Checkpoint-Laterne
+        for (const cp of levelCheckpoints) {
+          ctx.save();
+          ctx.fillStyle = '#5a3a22';
+          ctx.fillRect(cp.x - 3, cp.y, 6, 46);
+          ctx.fillStyle = cp.lit ? '#ffd166' : '#475569';
+          ctx.beginPath();
+          ctx.roundRect(cp.x - 10, cp.y - 16, 20, 22, 6);
+          ctx.fill();
+          if (cp.lit) {
+            const lg = ctx.createRadialGradient(cp.x, cp.y - 5, 4, cp.x, cp.y - 5, 38);
+            lg.addColorStop(0, 'rgba(255, 220, 120, 0.55)');
+            lg.addColorStop(1, 'rgba(255, 220, 120, 0)');
+            ctx.fillStyle = lg;
+            ctx.beginPath();
+            ctx.arc(cp.x, cp.y - 5, 38, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        // Power-Ups auf dem Spielfeld
+        const puBob = Math.sin(performance.now() * 0.005) * 4;
+        for (const pu of levelPowerups) {
+          if (pu.taken) continue;
+          const py = pu.y + puBob;
+          ctx.save();
+          const col = pu.kind === 'shield' ? '#f4c95d' : (pu.kind === 'jump' ? '#6fe39c' : '#56c2ff');
+          const g = ctx.createRadialGradient(pu.x, py, 3, pu.x, py, 20);
+          g.addColorStop(0, col);
+          g.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.globalAlpha = 0.45;
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(pu.x, py, 20, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = 'rgba(16, 32, 28, 0.9)';
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(pu.x, py, 13, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.font = '14px system-ui';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(pu.kind === 'shield' ? '⭐' : (pu.kind === 'jump' ? '🍪' : '🧲'), pu.x, py + 1);
+          ctx.restore();
+        }
+
         drawPlayerShadow(player);
+        if (activePowerups.shield > 0) {
+          ctx.save();
+          const scx = player.x + player.w / 2;
+          const scy = player.y + player.h / 2;
+          ctx.strokeStyle = 'rgba(244, 201, 93, 0.85)';
+          ctx.fillStyle = 'rgba(244, 201, 93, 0.16)';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(scx, scy, 28 + Math.sin(performance.now() * 0.01) * 2.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
         drawWichtel(player);
 
         for (const pt of particles) {
