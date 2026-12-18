@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0c1714" />
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" href="./icon-192.png" />
-  <title>Wichtel-Sprung – PWA v19</title>
+  <title>Wichtel-Sprung – PWA v20</title>
   <style>
     :root {
       --bg: #0c1714;
@@ -1430,11 +1430,65 @@
           );
         }
         // Power-Ups (Lebkuchen/Zimtstern-Schutz, Spritzgebäck-Sprung+, Magnet-Stern)
-        levelPowerups = [
-          { kind: 'shield', x: Math.round(level.worldW * 0.24), y: 6.7 * TILE, taken: false },
-          { kind: 'jump',   x: Math.round(level.worldW * 0.48), y: 6.4 * TILE, taken: false },
-          { kind: 'magnet', x: Math.round(level.worldW * 0.72), y: 6.5 * TILE, taken: false }
-        ];
+        // Aus sicheren Plattform-/Boden-Kandidaten zufällig (aber ohne Hazard-/Lücken-Kollision) verteilen
+        const puKinds = ['shield', 'jump', 'magnet'];
+        for (let i = puKinds.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [puKinds[i], puKinds[j]] = [puKinds[j], puKinds[i]];
+        }
+        const candidateSpots = [];
+        for (const p of (level.platforms || [])) {
+          if (p.type === 'spring') continue;
+          const isFloor = p.y >= 7.9 * TILE;
+          const startX = p.x + (isFloor ? 3.2 * TILE : p.w * 0.5);
+          const endX = p.x + p.w - (isFloor ? 4.5 * TILE : p.w * 0.5);
+          if (isFloor && endX > startX) {
+            const count = Math.max(1, Math.floor((endX - startX) / (4.5 * TILE)));
+            for (let k = 0; k < count; k++) {
+              const sx = startX + ((k + 0.5) / count) * (endX - startX);
+              candidateSpots.push({ x: sx, y: p.y - 1.15 * TILE });
+            }
+          } else if (!isFloor && p.w >= 1.7 * TILE) {
+            candidateSpots.push({ x: p.x + p.w * 0.5, y: p.y - 1.05 * TILE });
+          }
+        }
+        const safeSpots = candidateSpots.filter(sp => {
+          if (Math.abs(sp.x - level.spawn.x) < 3.2 * TILE) return false;
+          if (Math.abs(sp.x - level.tree.x) < 3.5 * TILE) return false;
+          const hitsHazard = (level.hazards || []).some(h =>
+            sp.x >= h.x - 0.9 * TILE && sp.x <= h.x + h.w + 0.9 * TILE
+          );
+          if (hitsHazard) return false;
+          const nearGap = (level.platforms || []).some(p =>
+            p.y >= 7.9 * TILE && (Math.abs(sp.x - p.x) < 1.1 * TILE || Math.abs(sp.x - (p.x + p.w)) < 1.1 * TILE)
+          );
+          return !nearGap;
+        });
+
+        // Fisher-Yates-Shuffle für zufällige Platzwahl mit Mindestabstand
+        for (let i = safeSpots.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [safeSpots[i], safeSpots[j]] = [safeSpots[j], safeSpots[i]];
+        }
+
+        const pickedSpots = [];
+        const minSpacing = 6.2 * TILE;
+        for (const sp of safeSpots) {
+          if (pickedSpots.length >= puKinds.length) break;
+          const tooClose = pickedSpots.some(prev => Math.abs(prev.x - sp.x) < minSpacing);
+          if (!tooClose) pickedSpots.push(sp);
+        }
+        // Fallback falls ein Level sehr eng ist
+        for (const sp of safeSpots) {
+          if (pickedSpots.length >= puKinds.length) break;
+          if (!pickedSpots.includes(sp)) pickedSpots.push(sp);
+        }
+
+        levelPowerups = puKinds.map((kind, idx) => {
+          const fallbackX = Math.round(level.worldW * (0.24 + idx * 0.24));
+          const spot = pickedSpots[idx] || { x: fallbackX, y: 6.4 * TILE };
+          return { kind, x: Math.round(spot.x), y: Math.round(spot.y), taken: false };
+        });
         // Checkpoint-Laternen sicher abseits von Feuer/Tee/Lücken platzieren
         const cpRatio = level.id === 1 ? 0.44 : (level.id === 2 ? 0.41 : 0.39);
         let cpX = Math.round(level.worldW * cpRatio);
