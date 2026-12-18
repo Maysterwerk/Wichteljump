@@ -326,10 +326,10 @@
     }
 
     @media (max-height: 430px) {
-      .rail { gap: 10px; padding-top: 6px; padding-bottom: 8px; }
-      .controls-zone { margin-bottom: clamp(22px, 8vh, 38px); padding-top: 6px; }
-      .tbtn { width: 54px; height: 54px; border-radius: 15px; }
-      .tbtn.jump { width: 72px; height: 72px; }
+      .rail { gap: 8px; padding-top: 6px; padding-bottom: 6px; }
+      .controls-zone { margin-bottom: 0; padding-top: 0; }
+      .tbtn { height: 50px; border-radius: 14px; }
+      .tbtn.jump { width: 64px; height: 64px; }
       .slot { width: 23px; height: 23px; }
       .slot svg { width: 14px; height: 14px; }
       .menu-btn { padding: 4px; font-size: 10px; }
@@ -342,6 +342,51 @@
       .char-sub { font-size: 10px; }
       .diff-btn { padding: 4px 10px; font-size: 11px; }
       .primary-btn { padding: 8px 20px; font-size: 14px; }
+    }
+
+
+    /* Sehr flacher Viewport (z. B. mobiler Browser mit Adressleiste): Überlappung komplett verhindern */
+    @media (max-height: 360px) {
+      .rail {
+        justify-content: space-between;
+        gap: 4px;
+        padding: max(4px, env(safe-area-inset-top)) 6px max(4px, env(safe-area-inset-bottom)) 6px;
+      }
+      .rail-left { padding-left: max(6px, env(safe-area-inset-left)); }
+      .rail-right { padding-right: max(6px, env(safe-area-inset-right)); }
+      .controls-zone {
+        position: static !important;
+        top: auto !important;
+        transform: none !important;
+        padding: 0;
+        flex-shrink: 0;
+      }
+      .menu-stack {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 4px;
+      }
+      .menu-btn {
+        padding: 4px 2px;
+        font-size: 9px;
+        border-radius: 7px;
+      }
+      .menu-btn span.ico { font-size: 12px; }
+      .items-panel { gap: 2px; }
+      .level-badge { font-size: 9px; padding: 2px 7px; margin-bottom: 0; }
+      .items-label { font-size: 8.5px; }
+      .item-slots { grid-template-columns: repeat(4, 21px); gap: 3px; }
+      .slot { width: 21px; height: 21px; border-radius: 5px; }
+      .slot svg { width: 12px; height: 12px; }
+      .items-sub { font-size: 9px; }
+      .heart { width: 14px; height: 14px; }
+      .tbtn { height: 44px; border-radius: 12px; }
+      .tbtn.jump {
+        width: 58px;
+        height: 58px;
+        flex: 0 0 58px;
+      }
+      .tbtn.jump svg { width: 24px; height: 24px; }
     }
 
     /* Spielfeld-Mitte */
