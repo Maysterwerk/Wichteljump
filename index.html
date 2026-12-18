@@ -1543,16 +1543,14 @@
         for (const hb of (level.heartBoxes || [])) {
           if (hb.opened) continue;
           if (hit(player, hb)) {
+            if (lives >= MAX_LIVES) {
+              continue;
+            }
             hb.opened = true;
             hb.bump = 1;
-            if (lives < MAX_LIVES) {
-              lives++;
-              SFX.heartUp();
-              showToast('Herz-Kiste! +1 Herz zurückgewonnen.');
-            } else {
-              SFX.pickup();
-              showToast('Herz-Kiste! Herzen sind schon voll.');
-            }
+            lives++;
+            SFX.heartUp();
+            showToast('Herz-Kiste! +1 Herz zurückgewonnen.');
             spawnParticles(hb.x + hb.w / 2, hb.y + hb.h / 2, 16, {
               color: '#ff6b81',
               speedMin: 35,
