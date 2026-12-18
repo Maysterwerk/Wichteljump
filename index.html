@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0c1714" />
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" href="./icon-192.png" />
-  <title>Wichtel-Sprung – PWA v20</title>
+  <title>Wichtel-Sprung – PWA v21</title>
   <style>
     :root {
       --bg: #0c1714;
@@ -1504,7 +1504,11 @@
         levelCheckpoints = [
           { x: cpX, y: 7.05 * TILE, lit: false }
         ];
-        checkpoint = { x: level.spawn.x, y: level.spawn.y };
+        checkpoint = {
+          x: level.spawn.x,
+          y: level.spawn.y,
+          itemStatuses: level.items.map(it => it.status)
+        };
         activePowerups.shield = 0;
         activePowerups.jump = 0;
         activePowerups.magnet = 0;
@@ -1711,6 +1715,18 @@
               loseOverlay.classList.add('show');
               return;
             }
+            if (checkpoint && checkpoint.lit && Array.isArray(checkpoint.itemStatuses)) {
+              level.items.forEach((it, idx) => {
+                const snap = checkpoint.itemStatuses[idx];
+                if (snap === 'delivered') {
+                  it.status = 'delivered';
+                } else if (snap === 'carried' && it.status === 'respawning') {
+                  it.status = 'carried';
+                  it.respawnTimer = 0;
+                }
+              });
+              updateHUD();
+            }
             player.x = checkpoint ? checkpoint.x : level.spawn.x;
             player.y = checkpoint ? checkpoint.y : level.spawn.y;
             player.vx = 0;
@@ -1855,9 +1871,20 @@
           const cbox = { x: cp.x - 18, y: cp.y - 24, w: 36, h: 52 };
           if (hit(player, cbox)) {
             cp.lit = true;
-            checkpoint = { x: cp.x - player.w / 2, y: cp.y - 10 };
+            // Alles, was bis zur Laterne schon eingesammelt oder am Baum abgelegt wurde, sichern
+            level.items.forEach(it => {
+              if (it.status === 'world' && it.x < cp.x - 24) {
+                it.status = 'delivered';
+              }
+            });
+            checkpoint = {
+              x: cp.x - player.w / 2,
+              y: cp.y - 10,
+              itemStatuses: level.items.map(it => it.status)
+            };
+            updateHUD();
             SFX.pickup();
-            showToast('🏮 Checkpoint gespeichert!');
+            showToast('🏮 Checkpoint! Items davor gesichert.');
             spawnParticles(cp.x, cp.y, 16, { color: '#ffcf6e', speedMin: 25, speedMax: 95, gravity: 20 });
           }
         }
@@ -2879,6 +2906,10 @@
             ctx.beginPath();
             ctx.arc(cp.x, cp.y - 5, 38, 0, Math.PI * 2);
             ctx.fill();
+            ctx.fillStyle = '#0c1714';
+            ctx.font = 'bold 10px system-ui';
+            ctx.textAlign = 'center';
+            ctx.fillText('✓', cp.x, cp.y - 2);
           }
           ctx.restore();
         }
