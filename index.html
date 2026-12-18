@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0c1714" />
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" href="./icon-192.png" />
-  <title>Wichtel-Sprung – PWA v28</title>
+  <title>Wichtel-Sprung – PWA v29</title>
   <style>
     :root {
       --bg: #0c1714;
@@ -505,7 +505,7 @@
       padding: 18px;
       backdrop-filter: blur(4px);
     }
-    .overlay.show { display: flex; }
+    .overlay.show { display: flex; position: fixed; z-index: 50; pointer-events: auto; }
     .overlay {
       overflow-y: auto;
       max-height: 100dvh;
@@ -759,6 +759,7 @@
     </div>
     <div id="errBanner" style="display:none;background:#7f1d1d;color:#fecaca;border:1px solid #f87171;border-radius:8px;padding:6px 10px;font-size:11px;max-width:90vw;word-break:break-word;"></div>
     <button class="primary-btn" id="startGameBtn" type="button">Los geht’s</button>
+    <div id="verTag" style="font-size:10px;opacity:0.45;">v29</div>
   </div>
 
   <div class="overlay" id="winOverlay">
@@ -792,6 +793,7 @@
   </div>
 
   <script>
+    window.__wichtelBooted = true;
     (() => {
       
       function showFatalError(msg) {
@@ -1860,10 +1862,6 @@
           stageTransition.classList.remove('show');
           winOverlay.classList.remove('show');
           loseOverlay.classList.remove('show');
-    
-
-
-            syncRunLockUI();
           loadLevel(0);
         } else {
           loadLevel(currentLevelIdx);
