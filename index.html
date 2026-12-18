@@ -627,4 +627,91 @@
         for (const h of level.hazards) {
           ctx.fillStyle = '#c84b31';
           ctx.beginPath();
-          ctx.
+          ctx.roundRect(h.x, h.y + 4, h.w, h.h, 6);
+          ctx.fill();
+          ctx.fillStyle = 'rgba(255,255,255,0.35)';
+          const t = performance.now() * 0.004;
+          for (let i = 0; i < 3; i++) {
+            const sx = h.x + 14 + i * 22;
+            const sy = h.y - 4 - ((t * 14 + i * 10) % 18);
+            ctx.beginPath();
+            ctx.arc(sx, sy, 3.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // Checkpoint-Laterne
+        const cp = level.checkpoint;
+        ctx.fillStyle = '#3b2418';
+        ctx.fillRect(cp.x + 11, cp.y + 10, 6, cp.h - 10);
+        ctx.fillStyle = cp.active ? '#f4c95d' : '#6c7a76';
+        ctx.beginPath();
+        ctx.arc(cp.x + 14, cp.y + 10, 10, 0, Math.PI * 2);
+        ctx.fill();
+        if (cp.active) {
+          ctx.fillStyle = 'rgba(244, 201, 93, 0.22)';
+          ctx.beginPath();
+          ctx.arc(cp.x + 14, cp.y + 10, 24, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Weihnachtsbaum (Ziel)
+        const tr = level.tree;
+        ctx.fillStyle = '#5c3c24';
+        ctx.fillRect(tr.x + 26, tr.y + tr.h - 20, 16, 20);
+        ctx.fillStyle = '#1f6f4a';
+        const layers = [
+          { y: 18, w: 40, h: 36 },
+          { y: 38, w: 54, h: 40 },
+          { y: 60, w: 68, h: 42 }
+        ];
+        layers.forEach(l => {
+          ctx.beginPath();
+          ctx.moveTo(tr.x + 34, tr.y + l.y - 16);
+          ctx.lineTo(tr.x + 34 - l.w / 2, tr.y + l.y + l.h - 16);
+          ctx.lineTo(tr.x + 34 + l.w / 2, tr.y + l.y + l.h - 16);
+          ctx.closePath();
+          ctx.fill();
+        });
+        // Stern
+        ctx.fillStyle = '#f4c95d';
+        ctx.beginPath();
+        ctx.arc(tr.x + 34, tr.y + 2, 7, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Gelieferte Items am Baum anzeigen
+        const delivered = level.items.filter(it => it.status === 'delivered');
+        const spots = [
+          { dx: 24, dy: 44 }, { dx: 46, dy: 62 }, { dx: 22, dy: 80 }
+        ];
+        delivered.forEach((it, i) => {
+          drawItemShape(it.kind, it.color, tr.x + spots[i].dx, tr.y + spots[i].dy, 0.72);
+        });
+
+        // Items in der Welt
+        const bobT = Math.sin(performance.now() * 0.005) * 4;
+        for (const it of level.items) {
+          if (it.status === 'world') {
+            drawItemShape(it.kind, it.color, it.x, it.y + bobT, 1);
+          }
+        }
+
+        // Spieler zeichnen
+        drawWichtel(player);
+      }
+
+      // Game Loop mit Delta-Cap
+      let last = performance.now();
+      function loop(now) {
+        const dt = Math.min((now - last) / 1000, 0.05);
+        last = now;
+        update(dt);
+        draw();
+        requestAnimationFrame(loop);
+      }
+      updateHUD();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
