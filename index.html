@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
-  <title>Wichtel-Sprung – Prototyp Level 1</title>
+  <title>Wichtel-Sprung – Prototyp Level 1 (v2)</title>
   <style>
     :root {
-      --bg: #0f1d1a;
-      --panel: #162925;
+      --bg: #0c1714;
+      --panel: #152622;
       --accent: #f4c95d;
       --text: #f5efe6;
     }
@@ -60,11 +60,11 @@
       width: 100%;
       max-width: 860px;
       aspect-ratio: 16 / 9;
-      background: #142823;
+      background: #10201c;
       border-radius: 12px;
       overflow: hidden;
-      box-shadow: 0 12px 32px rgba(0,0,0,0.45);
-      border: 2px solid #25443d;
+      box-shadow: 0 14px 36px rgba(0,0,0,0.55);
+      border: 2px solid #2b4a42;
     }
     canvas {
       width: 100%;
@@ -115,10 +115,11 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      background: rgba(10, 20, 18, 0.78);
+      background: rgba(10, 20, 18, 0.8);
       gap: 12px;
       text-align: center;
       padding: 16px;
+      backdrop-filter: blur(2px);
     }
     .msg.show { display: flex; }
     .msg h2 { margin: 0; color: var(--accent); font-size: 28px; }
@@ -267,7 +268,55 @@
       let won = false;
       let deaths = 0;
 
-      // Einfache AABB-Prüfung
+      // Juice: Screen-Shake, Flash & Partikel
+      let shakeTime = 0;
+      let shakeIntensity = 0;
+      let flashAlpha = 0;
+      const particles = [];
+
+      // Schnee-Flocken für das Fenster im Hintergrund
+      const snowflakes = Array.from({ length: 32 }, () => ({
+        x: Math.random() * 220,
+        y: Math.random() * 190,
+        r: 1 + Math.random() * 1.8,
+        speed: 14 + Math.random() * 22,
+        drift: Math.random() * Math.PI * 2
+      }));
+
+      function triggerShake(intensity = 3, duration = 0.1) {
+        shakeIntensity = Math.max(shakeIntensity, intensity);
+        shakeTime = Math.max(shakeTime, duration);
+      }
+
+      function spawnParticles(x, y, count, opts = {}) {
+        const {
+          color = '#fff6e5',
+          speedMin = 25,
+          speedMax = 95,
+          sizeMin = 2,
+          sizeMax = 4.5,
+          lifeMin = 0.25,
+          lifeMax = 0.55,
+          gravity = 180,
+          angleMin = 0,
+          angleMax = Math.PI * 2
+        } = opts;
+        for (let i = 0; i < count; i++) {
+          const a = angleMin + Math.random() * (angleMax - angleMin);
+          const sp = speedMin + Math.random() * (speedMax - speedMin);
+          particles.push({
+            x, y,
+            vx: Math.cos(a) * sp,
+            vy: Math.sin(a) * sp,
+            r: sizeMin + Math.random() * (sizeMax - sizeMin),
+            color,
+            life: lifeMin + Math.random() * (lifeMax - lifeMin),
+            maxLife: lifeMax,
+            gravity
+          });
+        }
+      }
+
       function hit(a, b) {
         return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
       }
@@ -296,9 +345,17 @@
           won = false;
           deaths = 0;
           winOverlay.classList.remove('show');
+          particles.length = 0;
         } else {
           deaths++;
-          // Ungesicherte Items im Arm fallen zurück ins Level
+          triggerShake(4.5, 0.16);
+          flashAlpha = 0.45;
+          spawnParticles(player.x + player.w / 2, player.y + player.h / 2, 12, {
+            color: '#f08a5d',
+            speedMin: 40,
+            speedMax: 130,
+            gravity: 220
+          });
           level.items.forEach(it => {
             if (it.status === 'carried') it.status = 'world';
           });
@@ -319,6 +376,31 @@
       document.getElementById('playAgainBtn').addEventListener('click', () => respawnAtCheckpoint(true));
 
       function update(dt) {
+        // Hintergrund-Schnee immer aktualisieren
+        for (const s of snowflakes) {
+          s.y += s.speed * dt;
+          s.x += Math.sin(s.drift + performance.now() * 0.001) * 8 * dt;
+          if (s.y > 190) { s.y = -4; s.x = Math.random() * 220; }
+          if (s.x < 0) s.x = 220;
+          if (s.x > 220) s.x = 0;
+        }
+
+        // Partikel aktualisieren
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const pt = particles[i];
+          pt.life -= dt;
+          if (pt.life <= 0) {
+            particles.splice(i, 1);
+            continue;
+          }
+          pt.vy += pt.gravity * dt;
+          pt.x += pt.vx * dt;
+          pt.y += pt.vy * dt;
+        }
+
+        if (shakeTime > 0) shakeTime = Math.max(0, shakeTime - dt);
+        if (flashAlpha > 0) flashAlpha = Math.max(0, flashAlpha - dt * 2.2);
+
         if (won) return;
 
         const moveSpeed = 245;
@@ -354,6 +436,14 @@
           player.jumpBuffer = 0;
           player.scaleX = 0.82;
           player.scaleY = 1.22;
+          // Staubwölkchen beim Absprung
+          spawnParticles(player.x + player.w / 2, player.y + player.h - 2, 6, {
+            color: 'rgba(245,239,230,0.75)',
+            speedMin: 20, speedMax: 65,
+            sizeMin: 2, sizeMax: 4,
+            gravity: -20,
+            angleMin: Math.PI, angleMax: Math.PI * 2
+          });
         }
 
         // Schwerkraft
@@ -364,7 +454,25 @@
           if (p.type === 'crumbly') {
             if (p.state === 'shaking') {
               p.timer -= dt;
-              if (p.timer <= 0) { p.state = 'gone'; p.timer = 2.0; }
+              if (Math.random() < 0.35) {
+                spawnParticles(p.x + Math.random() * p.w, p.y + p.h, 1, {
+                  color: '#d9a466',
+                  speedMin: 5, speedMax: 25,
+                  sizeMin: 1.5, sizeMax: 3,
+                  lifeMin: 0.25, lifeMax: 0.45,
+                  gravity: 260,
+                  angleMin: Math.PI * 0.2, angleMax: Math.PI * 0.8
+                });
+              }
+              if (p.timer <= 0) {
+                p.state = 'gone';
+                p.timer = 2.0;
+                spawnParticles(p.x + p.w / 2, p.y + p.h / 2, 10, {
+                  color: '#c99355',
+                  speedMin: 25, speedMax: 85,
+                  gravity: 300
+                });
+              }
             } else if (p.state === 'gone') {
               p.timer -= dt;
               if (p.timer <= 0) { p.state = 'idle'; }
@@ -395,10 +503,24 @@
                 p.bounce = 1;
                 player.scaleX = 0.78;
                 player.scaleY = 1.28;
+                triggerShake(2.5, 0.08);
+                spawnParticles(p.x + p.w / 2, p.y, 10, {
+                  color: '#f4c95d',
+                  speedMin: 40, speedMax: 120,
+                  gravity: 160,
+                  angleMin: Math.PI * 1.1, angleMax: Math.PI * 1.9
+                });
               } else {
                 if (!wasOnGround && player.vy > 180) {
                   player.scaleX = 1.22;
                   player.scaleY = 0.78;
+                  spawnParticles(player.x + player.w / 2, player.y + player.h, 7, {
+                    color: 'rgba(245,239,230,0.7)',
+                    speedMin: 18, speedMax: 60,
+                    sizeMin: 2, sizeMax: 4,
+                    gravity: 40,
+                    angleMin: Math.PI * 1.05, angleMax: Math.PI * 1.95
+                  });
                 }
                 player.vy = 0;
                 player.onGround = true;
@@ -430,6 +552,12 @@
             const box = { x: it.x - 14, y: it.y - 14, w: 28, h: 28 };
             if (hit(player, box)) {
               it.status = 'carried';
+              spawnParticles(it.x, it.y, 12, {
+                color: '#f4c95d',
+                speedMin: 35, speedMax: 110,
+                sizeMin: 2, sizeMax: 4,
+                gravity: 60
+              });
               updateHUD();
             }
           }
@@ -441,6 +569,12 @@
             level.checkpoint.active = true;
             player.respawnX = level.checkpoint.x;
             player.respawnY = level.checkpoint.y + 8;
+            triggerShake(2.2, 0.09);
+            spawnParticles(level.checkpoint.x + 14, level.checkpoint.y + 10, 14, {
+              color: '#f4c95d',
+              speedMin: 30, speedMax: 95,
+              gravity: -30
+            });
           }
           let changed = false;
           for (const it of level.items) {
@@ -461,7 +595,14 @@
               changed = true;
             }
           }
-          if (changed) updateHUD();
+          if (changed) {
+            spawnParticles(level.tree.x + 34, level.tree.y + 40, 16, {
+              color: '#f4c95d',
+              speedMin: 40, speedMax: 130,
+              gravity: 80
+            });
+            updateHUD();
+          }
           if (getCounts().delivered === level.items.length) {
             won = true;
             winDetails.textContent = deaths === 0
@@ -470,6 +611,26 @@
             winOverlay.classList.add('show');
           }
         }
+      }
+
+      // Kontaktschatten unter dem Wichtel berechnen
+      function drawPlayerShadow(p) {
+        let shadowY = WORLD_H;
+        const cx = p.x + p.w / 2;
+        for (const pl of level.platforms) {
+          if (pl.type === 'crumbly' && pl.state === 'gone') continue;
+          if (cx >= pl.x && cx <= pl.x + pl.w && pl.y >= p.y + p.h - 4) {
+            if (pl.y < shadowY) shadowY = pl.y;
+          }
+        }
+        const dist = Math.max(0, shadowY - (p.y + p.h));
+        const factor = Math.max(0.25, 1 - dist / 180);
+        ctx.save();
+        ctx.fillStyle = `rgba(0, 0, 0, ${0.38 * factor})`;
+        ctx.beginPath();
+        ctx.ellipse(cx, shadowY + 2, 16 * factor, 4.5 * factor, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
       }
 
       // Wichtel zeichnen
@@ -484,14 +645,21 @@
 
         // Stiefel
         const step = p.onGround && Math.abs(p.vx) > 20 ? Math.sin(p.runTime) * 4 : 0;
-        ctx.fillStyle = '#4a2c1d';
-        ctx.fillRect(-9 + step, -7, 8, 7);
-        ctx.fillRect(1 - step, -7, 8, 7);
+        ctx.fillStyle = '#3d2316';
+        ctx.beginPath();
+        ctx.roundRect(-9 + step, -7, 8, 7, 2);
+        ctx.roundRect(1 - step, -7, 8, 7, 2);
+        ctx.fill();
 
         // Körper (Tunika)
         ctx.fillStyle = '#d63638';
         ctx.beginPath();
         ctx.roundRect(-12, -25 - bob, 24, 20, 6);
+        ctx.fill();
+        // Weicher Glanzrand an der Tunika
+        ctx.fillStyle = 'rgba(255,255,255,0.12)';
+        ctx.beginPath();
+        ctx.roundRect(-10, -24 - bob, 8, 16, 4);
         ctx.fill();
 
         // Gürtel
@@ -510,6 +678,10 @@
         ctx.fillStyle = '#f2c6a0';
         ctx.beginPath();
         ctx.arc(9, -27 - bob, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.45)';
+        ctx.beginPath();
+        ctx.arc(10, -28.5 - bob, 1.4, 0, Math.PI * 2);
         ctx.fill();
 
         // Zipfelmütze
@@ -548,6 +720,15 @@
         ctx.translate(x, y);
         ctx.scale(s, s);
         if (kind === 'bauble') {
+          // Sanfter Lichtschein
+          const g = ctx.createRadialGradient(0, 0, 2, 0, 0, 18);
+          g.addColorStop(0, 'rgba(255,255,255,0.22)');
+          g.addColorStop(1, 'rgba(255,255,255,0)');
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(0, 0, 18, 0, Math.PI * 2);
+          ctx.fill();
+
           ctx.fillStyle = color;
           ctx.beginPath();
           ctx.arc(0, 0, 10, 0, Math.PI * 2);
@@ -561,8 +742,12 @@
           ctx.fillStyle = '#f4c95d';
           ctx.fillRect(-3, -13, 6, 4);
         } else {
+          ctx.fillStyle = 'rgba(0,0,0,0.25)';
+          ctx.fillRect(-9, -8, 20, 20);
           ctx.fillStyle = color;
-          ctx.fillRect(-10, -10, 20, 20);
+          ctx.beginPath();
+          ctx.roundRect(-10, -10, 20, 20, 3);
+          ctx.fill();
           ctx.fillStyle = '#d63638';
           ctx.fillRect(-2.5, -10, 5, 20);
           ctx.fillRect(-10, -2.5, 20, 5);
@@ -570,70 +755,212 @@
         ctx.restore();
       }
 
-      function draw() {
-        // Hintergrund
+      function drawBackground() {
+        const px = (player.x / WORLD_W - 0.5) * -14;
+
+        // Warmer dunkler Raum-Gradient
         const grad = ctx.createLinearGradient(0, 0, 0, WORLD_H);
-        grad.addColorStop(0, '#0e1b18');
-        grad.addColorStop(1, '#1c352f');
+        grad.addColorStop(0, '#0d1b18');
+        grad.addColorStop(0.6, '#142924');
+        grad.addColorStop(1, '#1a2f28');
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, WORLD_W, WORLD_H);
 
-        // Dezente Lichterkette im Hintergrund
-        ctx.strokeStyle = 'rgba(255,255,255,0.08)';
-        ctx.lineWidth = 2;
+        // Ebene 1: Winter-Fenster mit Parallax und Schneefall
+        ctx.save();
+        ctx.translate(260 + px * 0.6, 52);
+        ctx.fillStyle = '#1b2b3d';
         ctx.beginPath();
-        ctx.moveTo(0, 40);
-        ctx.quadraticCurveTo(WORLD_W / 2, 110, WORLD_W, 40);
-        ctx.stroke();
-        for (let i = 1; i <= 7; i++) {
-          const lx = (WORLD_W / 8) * i;
-          const ly = 40 + Math.sin((i / 8) * Math.PI) * 35;
-          ctx.fillStyle = i % 2 === 0 ? 'rgba(244,201,93,0.45)' : 'rgba(232,93,117,0.4)';
+        ctx.roundRect(0, 0, 220, 190, 8);
+        ctx.fill();
+
+        // Clip für Schnee im Fenster
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(0, 0, 220, 190, 8);
+        ctx.clip();
+        const sky = ctx.createLinearGradient(0, 0, 0, 190);
+        sky.addColorStop(0, '#102033');
+        sky.addColorStop(1, '#26435e');
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, 220, 190);
+        // Mond
+        ctx.fillStyle = 'rgba(255, 246, 214, 0.85)';
+        ctx.beginPath();
+        ctx.arc(170, 42, 16, 0, Math.PI * 2);
+        ctx.fill();
+        // Schneeflocken
+        ctx.fillStyle = 'rgba(255,255,255,0.65)';
+        for (const s of snowflakes) {
           ctx.beginPath();
-          ctx.arc(lx, ly, 4, 0, Math.PI * 2);
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
           ctx.fill();
         }
+        ctx.restore();
+
+        // Fensterrahmen (Kreuz)
+        ctx.strokeStyle = '#3a2519';
+        ctx.lineWidth = 8;
+        ctx.strokeRect(0, 0, 220, 190);
+        ctx.beginPath();
+        ctx.moveTo(110, 0); ctx.lineTo(110, 190);
+        ctx.moveTo(0, 95); ctx.lineTo(220, 95);
+        ctx.stroke();
+        ctx.restore();
+
+        // Ebene 2: Dezente Holzvertäfelung / Bücherregal-Silhouetten
+        ctx.save();
+        ctx.translate(px, 0);
+        ctx.fillStyle = 'rgba(10, 18, 16, 0.35)';
+        ctx.fillRect(36, 120, 120, 280);
+        ctx.fillRect(590, 140, 140, 260);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.03)';
+        for (let i = 0; i < 6; i++) {
+          ctx.fillRect(46 + i * 16, 150 + (i % 2) * 8, 12, 42);
+        }
+        ctx.restore();
+
+        // Ebene 3: Lichterkette mit weichem Bokeh-Glow
+        const t = performance.now() * 0.0025;
+        ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, 34);
+        ctx.quadraticCurveTo(WORLD_W / 2, 108, WORLD_W, 34);
+        ctx.stroke();
+        for (let i = 1; i <= 9; i++) {
+          const lx = (WORLD_W / 10) * i;
+          const ly = 34 + Math.sin((i / 10) * Math.PI) * 38;
+          const pulse = 0.75 + Math.sin(t + i * 1.1) * 0.25;
+          const isGold = i % 2 === 0;
+          const glow = ctx.createRadialGradient(lx, ly, 1, lx, ly, 24 * pulse);
+          glow.addColorStop(0, isGold ? 'rgba(244,201,93,0.45)' : 'rgba(232,93,117,0.4)');
+          glow.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(lx, ly, 24 * pulse, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = isGold ? '#f4c95d' : '#e85d75';
+          ctx.beginPath();
+          ctx.arc(lx, ly, 3.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      function drawPlatform(p) {
+        ctx.save();
+        if (p.type === 'crumbly' && p.state === 'shaking') {
+          ctx.translate((Math.random() - 0.5) * 4, 0);
+        }
+
+        // Leichter Schatten unter schwebenden Plattformen
+        if (p.y < 8 * TILE) {
+          ctx.fillStyle = 'rgba(0,0,0,0.28)';
+          ctx.beginPath();
+          ctx.roundRect(p.x + 3, p.y + 6, p.w, p.h, 4);
+          ctx.fill();
+        }
+
+        if (p.type === 'solid') {
+          // Holz-Regalbrett mit Maserung
+          const g = ctx.createLinearGradient(0, p.y, 0, p.y + p.h);
+          g.addColorStop(0, '#8d5f3c');
+          g.addColorStop(0.25, '#6d452a');
+          g.addColorStop(1, '#472c1a');
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.roundRect(p.x, p.y, p.w, p.h, 3);
+          ctx.fill();
+
+          // Helle Oberkante für Lesbarkeit
+          ctx.fillStyle = '#b4825a';
+          ctx.fillRect(p.x, p.y, p.w, 4);
+
+          // Maserungslinien
+          ctx.strokeStyle = 'rgba(30, 16, 8, 0.25)';
+          ctx.lineWidth = 1.5;
+          for (let gx = p.x + 18; gx < p.x + p.w - 10; gx += 46) {
+            ctx.beginPath();
+            ctx.moveTo(gx, p.y + 9);
+            ctx.lineTo(gx + 22, p.y + 9);
+            ctx.stroke();
+          }
+        } else if (p.type === 'crumbly') {
+          // Metallisches Keksblech
+          const g = ctx.createLinearGradient(0, p.y, 0, p.y + p.h);
+          g.addColorStop(0, '#d8b07a');
+          g.addColorStop(1, '#9c6c39');
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.roundRect(p.x, p.y, p.w, p.h, 4);
+          ctx.fill();
+          ctx.strokeStyle = p.state === 'shaking' ? '#ffda9e' : '#5e3b1f';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          // Riss-Linien als Warnung
+          ctx.strokeStyle = 'rgba(80,40,15,0.45)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(p.x + p.w * 0.35, p.y);
+          ctx.lineTo(p.x + p.w * 0.4, p.y + 8);
+          ctx.lineTo(p.x + p.w * 0.32, p.y + p.h);
+          ctx.stroke();
+        } else if (p.type === 'spring') {
+          const squish = p.bounce * 6;
+          ctx.fillStyle = '#d63638';
+          ctx.beginPath();
+          ctx.roundRect(p.x, p.y - squish, p.w, p.h + squish, 6);
+          ctx.fill();
+          ctx.fillStyle = '#f4c95d';
+          ctx.fillRect(p.x + p.w * 0.18, p.y - squish, p.w * 0.64, 5);
+          ctx.fillStyle = 'rgba(255,255,255,0.28)';
+          ctx.fillRect(p.x + 8, p.y - squish + 2, p.w - 16, 2);
+        }
+        ctx.restore();
+      }
+
+      function draw() {
+        ctx.save();
+        if (shakeTime > 0) {
+          const s = shakeIntensity * (shakeTime / 0.16);
+          ctx.translate((Math.random() - 0.5) * s * 2, (Math.random() - 0.5) * s * 2);
+        }
+
+        drawBackground();
 
         // Plattformen
         for (const p of level.platforms) {
           if (p.type === 'crumbly' && p.state === 'gone') continue;
-          ctx.save();
-          if (p.type === 'crumbly' && p.state === 'shaking') {
-            ctx.translate((Math.random() - 0.5) * 4, 0);
-          }
-          if (p.type === 'solid') {
-            ctx.fillStyle = '#5c3c24';
-            ctx.fillRect(p.x, p.y, p.w, p.h);
-            ctx.fillStyle = '#8b5e3c';
-            ctx.fillRect(p.x, p.y, p.w, 6);
-          } else if (p.type === 'crumbly') {
-            ctx.fillStyle = '#b9834e';
-            ctx.fillRect(p.x, p.y, p.w, p.h);
-            ctx.strokeStyle = '#6b4226';
-            ctx.strokeRect(p.x, p.y, p.w, p.h);
-          } else if (p.type === 'spring') {
-            const squish = p.bounce * 6;
-            ctx.fillStyle = '#d63638';
-            ctx.beginPath();
-            ctx.roundRect(p.x, p.y - squish, p.w, p.h + squish, 6);
-            ctx.fill();
-            ctx.fillStyle = '#f4c95d';
-            ctx.fillRect(p.x + p.w * 0.2, p.y - squish, p.w * 0.6, 5);
-          }
-          ctx.restore();
+          drawPlatform(p);
         }
 
         // Gefahren (verschütteter heißer Tee)
+        const nowT = performance.now() * 0.004;
         for (const h of level.hazards) {
+          // Warmes Glühen
+          const tg = ctx.createRadialGradient(h.x + h.w / 2, h.y + 8, 4, h.x + h.w / 2, h.y + 8, h.w * 0.7);
+          tg.addColorStop(0, 'rgba(232, 95, 50, 0.35)');
+          tg.addColorStop(1, 'rgba(232, 95, 50, 0)');
+          ctx.fillStyle = tg;
+          ctx.beginPath();
+          ctx.arc(h.x + h.w / 2, h.y + 8, h.w * 0.7, 0, Math.PI * 2);
+          ctx.fill();
+
           ctx.fillStyle = '#c84b31';
           ctx.beginPath();
           ctx.roundRect(h.x, h.y + 4, h.w, h.h, 6);
           ctx.fill();
+          ctx.fillStyle = '#f08a5d';
+          ctx.beginPath();
+          ctx.roundRect(h.x + 4, h.y + 6, h.w - 8, 3, 2);
+          ctx.fill();
+
+          // Dampf
           ctx.fillStyle = 'rgba(255,255,255,0.35)';
-          const t = performance.now() * 0.004;
           for (let i = 0; i < 3; i++) {
-            const sx = h.x + 14 + i * 22;
-            const sy = h.y - 4 - ((t * 14 + i * 10) % 18);
+            const sx = h.x + 14 + i * 22 + Math.sin(nowT + i) * 3;
+            const sy = h.y - 4 - ((nowT * 14 + i * 10) % 20);
             ctx.beginPath();
             ctx.arc(sx, sy, 3.5, 0, Math.PI * 2);
             ctx.fill();
@@ -644,28 +971,39 @@
         const cp = level.checkpoint;
         ctx.fillStyle = '#3b2418';
         ctx.fillRect(cp.x + 11, cp.y + 10, 6, cp.h - 10);
+        if (cp.active) {
+          const pulse = 0.9 + Math.sin(nowT * 1.4) * 0.1;
+          const lg = ctx.createRadialGradient(cp.x + 14, cp.y + 10, 3, cp.x + 14, cp.y + 10, 56 * pulse);
+          lg.addColorStop(0, 'rgba(244, 201, 93, 0.45)');
+          lg.addColorStop(0.5, 'rgba(244, 201, 93, 0.14)');
+          lg.addColorStop(1, 'rgba(244, 201, 93, 0)');
+          ctx.fillStyle = lg;
+          ctx.beginPath();
+          ctx.arc(cp.x + 14, cp.y + 10, 56 * pulse, 0, Math.PI * 2);
+          ctx.fill();
+        }
         ctx.fillStyle = cp.active ? '#f4c95d' : '#6c7a76';
         ctx.beginPath();
         ctx.arc(cp.x + 14, cp.y + 10, 10, 0, Math.PI * 2);
         ctx.fill();
-        if (cp.active) {
-          ctx.fillStyle = 'rgba(244, 201, 93, 0.22)';
-          ctx.beginPath();
-          ctx.arc(cp.x + 14, cp.y + 10, 24, 0, Math.PI * 2);
-          ctx.fill();
-        }
 
         // Weihnachtsbaum (Ziel)
         const tr = level.tree;
+        // Baum-Schatten
+        ctx.fillStyle = 'rgba(0,0,0,0.3)';
+        ctx.beginPath();
+        ctx.ellipse(tr.x + 34, tr.y + tr.h + 1, 28, 6, 0, 0, Math.PI * 2);
+        ctx.fill();
+
         ctx.fillStyle = '#5c3c24';
         ctx.fillRect(tr.x + 26, tr.y + tr.h - 20, 16, 20);
-        ctx.fillStyle = '#1f6f4a';
         const layers = [
-          { y: 18, w: 40, h: 36 },
-          { y: 38, w: 54, h: 40 },
-          { y: 60, w: 68, h: 42 }
+          { y: 18, w: 40, h: 36, c: '#278257' },
+          { y: 38, w: 54, h: 40, c: '#1f6f4a' },
+          { y: 60, w: 68, h: 42, c: '#18593b' }
         ];
         layers.forEach(l => {
+          ctx.fillStyle = l.c;
           ctx.beginPath();
           ctx.moveTo(tr.x + 34, tr.y + l.y - 16);
           ctx.lineTo(tr.x + 34 - l.w / 2, tr.y + l.y + l.h - 16);
@@ -673,7 +1011,15 @@
           ctx.closePath();
           ctx.fill();
         });
-        // Stern
+        // Stern mit Glow
+        const sg = ctx.createRadialGradient(tr.x + 34, tr.y + 2, 2, tr.x + 34, tr.y + 2, 22);
+        sg.addColorStop(0, 'rgba(244, 201, 93, 0.55)');
+        sg.addColorStop(1, 'rgba(244, 201, 93, 0)');
+        ctx.fillStyle = sg;
+        ctx.beginPath();
+        ctx.arc(tr.x + 34, tr.y + 2, 22, 0, Math.PI * 2);
+        ctx.fill();
+
         ctx.fillStyle = '#f4c95d';
         ctx.beginPath();
         ctx.arc(tr.x + 34, tr.y + 2, 7, 0, Math.PI * 2);
@@ -696,8 +1042,38 @@
           }
         }
 
-        // Spieler zeichnen
+        // Kontaktschatten & Spieler
+        drawPlayerShadow(player);
         drawWichtel(player);
+
+        // Partikel zeichnen
+        for (const pt of particles) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+          ctx.fillStyle = pt.color;
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Vignette (lenkt Blick ins Zentrum)
+        const vig = ctx.createRadialGradient(
+          WORLD_W / 2, WORLD_H / 2, WORLD_W * 0.28,
+          WORLD_W / 2, WORLD_H / 2, WORLD_W * 0.65
+        );
+        vig.addColorStop(0, 'rgba(0,0,0,0)');
+        vig.addColorStop(1, 'rgba(0,0,0,0.42)');
+        ctx.fillStyle = vig;
+        ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+
+        // Kurzes Aufblitzen bei Treffer
+        if (flashAlpha > 0) {
+          ctx.fillStyle = `rgba(255, 180, 140, ${flashAlpha})`;
+          ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+        }
+
+        ctx.restore();
       }
 
       // Game Loop mit Delta-Cap
