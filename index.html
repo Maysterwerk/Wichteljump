@@ -1,0 +1,630 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>Wichtel-Sprung – Prototyp Level 1</title>
+  <style>
+    :root {
+      --bg: #0f1d1a;
+      --panel: #162925;
+      --accent: #f4c95d;
+      --text: #f5efe6;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+      touch-action: none;
+    }
+    .wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 100%;
+      gap: 10px;
+      padding: 10px;
+    }
+    .hud {
+      width: 100%;
+      max-width: 860px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 14px;
+      font-weight: 600;
+      padding: 6px 12px;
+      background: var(--panel);
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+    .hud button {
+      background: #25443d;
+      color: var(--text);
+      border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .canvas-box {
+      position: relative;
+      width: 100%;
+      max-width: 860px;
+      aspect-ratio: 16 / 9;
+      background: #142823;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.45);
+      border: 2px solid #25443d;
+    }
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .touch-controls {
+      width: 100%;
+      max-width: 860px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 4px;
+    }
+    .dpad, .action {
+      display: flex;
+      gap: 12px;
+    }
+    .tbtn {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.12);
+      border: 2px solid rgba(255, 255, 255, 0.28);
+      color: #fff;
+      font-size: 24px;
+      font-weight: bold;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      touch-action: none;
+    }
+    .tbtn.active, .tbtn:active {
+      background: rgba(244, 201, 93, 0.35);
+      border-color: var(--accent);
+    }
+    .tbtn.jump {
+      width: 76px;
+      height: 76px;
+      background: rgba(214, 54, 56, 0.35);
+      border-color: rgba(255, 210, 200, 0.5);
+    }
+    .msg {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: rgba(10, 20, 18, 0.78);
+      gap: 12px;
+      text-align: center;
+      padding: 16px;
+    }
+    .msg.show { display: flex; }
+    .msg h2 { margin: 0; color: var(--accent); font-size: 28px; }
+    .msg button {
+      background: #d63638;
+      color: #fff;
+      border: none;
+      padding: 10px 22px;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hud">
+      <div>Level 1: <strong>Regalbrett</strong></div>
+      <div id="statusText">Im Arm: 0 | Gesichert: 0 / 3</div>
+      <button id="restartBtn" type="button">Neustart</button>
+    </div>
+
+    <div class="canvas-box">
+      <canvas id="game"></canvas>
+      <div class="msg" id="winOverlay">
+        <h2>Alle Geschenke am Baum!</h2>
+        <p id="winDetails">Der Wichtel hat es geschafft.</p>
+        <button id="playAgainBtn" type="button">Nochmal spielen</button>
+      </div>
+    </div>
+
+    <div class="touch-controls">
+      <div class="dpad">
+        <button class="tbtn" data-key="left" type="button" aria-label="Links">◀</button>
+        <button class="tbtn" data-key="right" type="button" aria-label="Rechts">▶</button>
+      </div>
+      <div class="action">
+        <button class="tbtn jump" data-key="jump" type="button" aria-label="Springen">▲</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById('game');
+      const ctx = canvas.getContext('2d');
+      const statusText = document.getElementById('statusText');
+      const winOverlay = document.getElementById('winOverlay');
+      const winDetails = document.getElementById('winDetails');
+
+      // Logisches Grid: 16 x 9 Tiles à 48px = 768 x 432
+      const TILE = 48;
+      const WORLD_W = 16 * TILE;
+      const WORLD_H = 9 * TILE;
+
+      function resizeCanvas() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = WORLD_W * dpr;
+        canvas.height = WORLD_H * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      resizeCanvas();
+      window.addEventListener('resize', resizeCanvas);
+
+      // Input-State (Keyboard + Multi-Touch)
+      const keys = { left: false, right: false, jump: false };
+      let jumpPressedEdge = false;
+
+      window.addEventListener('keydown', (e) => {
+        if (['ArrowLeft', 'KeyA'].includes(e.code)) keys.left = true;
+        if (['ArrowRight', 'KeyD'].includes(e.code)) keys.right = true;
+        if (['Space', 'ArrowUp', 'KeyW'].includes(e.code)) {
+          if (!keys.jump) jumpPressedEdge = true;
+          keys.jump = true;
+          e.preventDefault();
+        }
+      });
+      window.addEventListener('keyup', (e) => {
+        if (['ArrowLeft', 'KeyA'].includes(e.code)) keys.left = false;
+        if (['ArrowRight', 'KeyD'].includes(e.code)) keys.right = false;
+        if (['Space', 'ArrowUp', 'KeyW'].includes(e.code)) keys.jump = false;
+      });
+
+      document.querySelectorAll('.tbtn').forEach(btn => {
+        const k = btn.dataset.key;
+        const down = (e) => {
+          e.preventDefault();
+          btn.classList.add('active');
+          if (k === 'jump' && !keys.jump) jumpPressedEdge = true;
+          keys[k] = true;
+        };
+        const up = (e) => {
+          e.preventDefault();
+          btn.classList.remove('active');
+          keys[k] = false;
+        };
+        btn.addEventListener('pointerdown', down);
+        btn.addEventListener('pointerup', up);
+        btn.addEventListener('pointercancel', up);
+        btn.addEventListener('pointerleave', up);
+      });
+
+      // Level-Definition
+      const level = {
+        spawn: { x: 1 * TILE + 8, y: 7 * TILE },
+        tree: { x: 14 * TILE, y: 5.7 * TILE, w: 68, h: 112 },
+        checkpoint: { x: 7.2 * TILE, y: 7 * TILE, w: 28, h: 48, active: false },
+        platforms: [
+          { x: 0, y: 8 * TILE, w: 16 * TILE, h: 1 * TILE, type: 'solid' },
+          { x: 2 * TILE, y: 6.3 * TILE, w: 2 * TILE, h: 18, type: 'solid' },
+          { x: 4.7 * TILE, y: 5.4 * TILE, w: 2.2 * TILE, h: 16, type: 'crumbly', state: 'idle', timer: 0 },
+          { x: 8.6 * TILE, y: 7.65 * TILE, w: 1.4 * TILE, h: 16, type: 'spring', bounce: 0 },
+          { x: 10.6 * TILE, y: 5.2 * TILE, w: 2.5 * TILE, h: 18, type: 'solid' }
+        ],
+        hazards: [
+          { x: 6.8 * TILE, y: 7.72 * TILE, w: 1.5 * TILE, h: 14, kind: 'tea' }
+        ],
+        items: [
+          { id: 1, x: 3 * TILE, y: 5.3 * TILE, kind: 'bauble', color: '#e85d75', status: 'world' },
+          { id: 2, x: 5.8 * TILE, y: 4.4 * TILE, kind: 'gift', color: '#f4c95d', status: 'world' },
+          { id: 3, x: 11.8 * TILE, y: 4.2 * TILE, kind: 'bauble', color: '#56c2ff', status: 'world' }
+        ]
+      };
+
+      // Spieler (Wichtel)
+      const player = {
+        x: level.spawn.x,
+        y: level.spawn.y,
+        w: 28,
+        h: 40,
+        vx: 0,
+        vy: 0,
+        facing: 1,
+        onGround: false,
+        coyote: 0,
+        jumpBuffer: 0,
+        scaleX: 1,
+        scaleY: 1,
+        runTime: 0,
+        hatAngle: 0,
+        respawnX: level.spawn.x,
+        respawnY: level.spawn.y
+      };
+
+      let won = false;
+      let deaths = 0;
+
+      // Einfache AABB-Prüfung
+      function hit(a, b) {
+        return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+      }
+
+      function getCounts() {
+        let carried = 0, saved = 0, delivered = 0;
+        for (const it of level.items) {
+          if (it.status === 'carried') carried++;
+          if (it.status === 'saved') saved++;
+          if (it.status === 'delivered') delivered++;
+        }
+        return { carried, saved, delivered, secured: saved + delivered };
+      }
+
+      function updateHUD() {
+        const c = getCounts();
+        statusText.textContent = `Im Arm: ${c.carried} | Gesichert: ${c.secured} / ${level.items.length}`;
+      }
+
+      function respawnAtCheckpoint(fullReset = false) {
+        if (fullReset) {
+          player.respawnX = level.spawn.x;
+          player.respawnY = level.spawn.y;
+          level.checkpoint.active = false;
+          level.items.forEach(it => it.status = 'world');
+          won = false;
+          deaths = 0;
+          winOverlay.classList.remove('show');
+        } else {
+          deaths++;
+          // Ungesicherte Items im Arm fallen zurück ins Level
+          level.items.forEach(it => {
+            if (it.status === 'carried') it.status = 'world';
+          });
+        }
+        player.x = player.respawnX;
+        player.y = player.respawnY;
+        player.vx = 0;
+        player.vy = 0;
+        player.scaleX = 1;
+        player.scaleY = 1;
+        level.platforms.forEach(p => {
+          if (p.type === 'crumbly') { p.state = 'idle'; p.timer = 0; }
+        });
+        updateHUD();
+      }
+
+      document.getElementById('restartBtn').addEventListener('click', () => respawnAtCheckpoint(true));
+      document.getElementById('playAgainBtn').addEventListener('click', () => respawnAtCheckpoint(true));
+
+      function update(dt) {
+        if (won) return;
+
+        const moveSpeed = 245;
+        const gravity = 1350;
+        const jumpForce = -520;
+
+        // Horizontale Bewegung
+        const dir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+        if (dir !== 0) {
+          player.vx = dir * moveSpeed;
+          player.facing = dir;
+          if (player.onGround) player.runTime += dt * 12;
+        } else {
+          player.vx *= Math.pow(0.001, dt);
+          if (Math.abs(player.vx) < 4) player.vx = 0;
+        }
+
+        // Coyote Time & Jump Buffering
+        if (player.onGround) player.coyote = 0.1;
+        else player.coyote = Math.max(0, player.coyote - dt);
+
+        if (jumpPressedEdge) {
+          player.jumpBuffer = 0.12;
+          jumpPressedEdge = false;
+        } else {
+          player.jumpBuffer = Math.max(0, player.jumpBuffer - dt);
+        }
+
+        if (player.jumpBuffer > 0 && player.coyote > 0) {
+          player.vy = jumpForce;
+          player.onGround = false;
+          player.coyote = 0;
+          player.jumpBuffer = 0;
+          player.scaleX = 0.82;
+          player.scaleY = 1.22;
+        }
+
+        // Schwerkraft
+        player.vy = Math.min(player.vy + gravity * dt, 780);
+
+        // Kipp-Plattformen aktualisieren
+        for (const p of level.platforms) {
+          if (p.type === 'crumbly') {
+            if (p.state === 'shaking') {
+              p.timer -= dt;
+              if (p.timer <= 0) { p.state = 'gone'; p.timer = 2.0; }
+            } else if (p.state === 'gone') {
+              p.timer -= dt;
+              if (p.timer <= 0) { p.state = 'idle'; }
+            }
+          }
+          if (p.type === 'spring' && p.bounce > 0) {
+            p.bounce = Math.max(0, p.bounce - dt * 5);
+          }
+        }
+
+        // X-Bewegung + Wandbegrenzung
+        player.x += player.vx * dt;
+        player.x = Math.max(0, Math.min(WORLD_W - player.w, player.x));
+
+        // Y-Bewegung + Plattform-Kollision
+        const wasOnGround = player.onGround;
+        player.onGround = false;
+        const prevBottom = player.y + player.h;
+        player.y += player.vy * dt;
+
+        for (const p of level.platforms) {
+          if (p.type === 'crumbly' && p.state === 'gone') continue;
+          if (hit(player, p)) {
+            if (player.vy >= 0 && prevBottom <= p.y + 14) {
+              player.y = p.y - player.h;
+              if (p.type === 'spring') {
+                player.vy = -660;
+                p.bounce = 1;
+                player.scaleX = 0.78;
+                player.scaleY = 1.28;
+              } else {
+                if (!wasOnGround && player.vy > 180) {
+                  player.scaleX = 1.22;
+                  player.scaleY = 0.78;
+                }
+                player.vy = 0;
+                player.onGround = true;
+                if (p.type === 'crumbly' && p.state === 'idle') {
+                  p.state = 'shaking';
+                  p.timer = 0.6;
+                }
+              }
+            }
+          }
+        }
+
+        // Squash & Stretch sanft zurücksetzen
+        player.scaleX += (1 - player.scaleX) * Math.min(1, dt * 14);
+        player.scaleY += (1 - player.scaleY) * Math.min(1, dt * 14);
+        player.hatAngle += ((-player.vx * 0.0012) - player.hatAngle) * Math.min(1, dt * 10);
+
+        // Gefahren (heißer Tee)
+        for (const h of level.hazards) {
+          if (hit(player, h)) {
+            respawnAtCheckpoint(false);
+            return;
+          }
+        }
+
+        // Items einsammeln
+        for (const it of level.items) {
+          if (it.status === 'world') {
+            const box = { x: it.x - 14, y: it.y - 14, w: 28, h: 28 };
+            if (hit(player, box)) {
+              it.status = 'carried';
+              updateHUD();
+            }
+          }
+        }
+
+        // Checkpoint (Laterne)
+        if (hit(player, level.checkpoint)) {
+          if (!level.checkpoint.active) {
+            level.checkpoint.active = true;
+            player.respawnX = level.checkpoint.x;
+            player.respawnY = level.checkpoint.y + 8;
+          }
+          let changed = false;
+          for (const it of level.items) {
+            if (it.status === 'carried') {
+              it.status = 'saved';
+              changed = true;
+            }
+          }
+          if (changed) updateHUD();
+        }
+
+        // Weihnachtsbaum (Ziel)
+        if (hit(player, level.tree)) {
+          let changed = false;
+          for (const it of level.items) {
+            if (it.status === 'carried' || it.status === 'saved') {
+              it.status = 'delivered';
+              changed = true;
+            }
+          }
+          if (changed) updateHUD();
+          if (getCounts().delivered === level.items.length) {
+            won = true;
+            winDetails.textContent = deaths === 0
+              ? 'Perfekter Lauf ohne Fehlversuch!'
+              : `Geschafft mit ${deaths} Checkpoint-Neustart${deaths === 1 ? '' : 's'}.`;
+            winOverlay.classList.add('show');
+          }
+        }
+      }
+
+      // Wichtel zeichnen
+      function drawWichtel(p) {
+        const cx = p.x + p.w / 2;
+        const bottom = p.y + p.h;
+        const bob = p.onGround && Math.abs(p.vx) > 20 ? Math.abs(Math.sin(p.runTime)) * 2.5 : 0;
+
+        ctx.save();
+        ctx.translate(cx, bottom);
+        ctx.scale(p.facing * p.scaleX, p.scaleY);
+
+        // Stiefel
+        const step = p.onGround && Math.abs(p.vx) > 20 ? Math.sin(p.runTime) * 4 : 0;
+        ctx.fillStyle = '#4a2c1d';
+        ctx.fillRect(-9 + step, -7, 8, 7);
+        ctx.fillRect(1 - step, -7, 8, 7);
+
+        // Körper (Tunika)
+        ctx.fillStyle = '#d63638';
+        ctx.beginPath();
+        ctx.roundRect(-12, -25 - bob, 24, 20, 6);
+        ctx.fill();
+
+        // Gürtel
+        ctx.fillStyle = '#3b2418';
+        ctx.fillRect(-12, -13 - bob, 24, 4);
+        ctx.fillStyle = '#f4c95d';
+        ctx.fillRect(2, -14 - bob, 5, 6);
+
+        // Bart / Schal
+        ctx.fillStyle = '#f8f4ec';
+        ctx.beginPath();
+        ctx.arc(0, -24 - bob, 11, 0, Math.PI, false);
+        ctx.fill();
+
+        // Knollennase (Blickrichtung)
+        ctx.fillStyle = '#f2c6a0';
+        ctx.beginPath();
+        ctx.arc(9, -27 - bob, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Zipfelmütze
+        ctx.save();
+        ctx.translate(0, -28 - bob);
+        ctx.rotate(p.hatAngle);
+        ctx.fillStyle = '#d63638';
+        ctx.beginPath();
+        ctx.moveTo(-12, 0);
+        ctx.quadraticCurveTo(-2, -22, -16, -24);
+        ctx.quadraticCurveTo(4, -18, 12, 0);
+        ctx.closePath();
+        ctx.fill();
+        // Krempe
+        ctx.fillStyle = '#fff6e5';
+        ctx.beginPath();
+        ctx.roundRect(-13, -3, 26, 6, 3);
+        ctx.fill();
+        // Bommel
+        ctx.beginPath();
+        ctx.arc(-16, -24, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Getragene Items über dem Kopf
+        const carried = level.items.filter(it => it.status === 'carried');
+        carried.forEach((it, idx) => {
+          drawItemShape(it.kind, it.color, -idx * 8 + (carried.length - 1) * 4, -60 - bob, 0.7);
+        });
+
+        ctx.restore();
+      }
+
+      function drawItemShape(kind, color, x, y, s = 1) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(s, s);
+        if (kind === 'bauble') {
+          ctx.fillStyle = color;
+          ctx.beginPath();
+          ctx.arc(0, 0, 10, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#fff';
+          ctx.globalAlpha = 0.55;
+          ctx.beginPath();
+          ctx.arc(-3, -3, 3, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = '#f4c95d';
+          ctx.fillRect(-3, -13, 6, 4);
+        } else {
+          ctx.fillStyle = color;
+          ctx.fillRect(-10, -10, 20, 20);
+          ctx.fillStyle = '#d63638';
+          ctx.fillRect(-2.5, -10, 5, 20);
+          ctx.fillRect(-10, -2.5, 20, 5);
+        }
+        ctx.restore();
+      }
+
+      function draw() {
+        // Hintergrund
+        const grad = ctx.createLinearGradient(0, 0, 0, WORLD_H);
+        grad.addColorStop(0, '#0e1b18');
+        grad.addColorStop(1, '#1c352f');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+
+        // Dezente Lichterkette im Hintergrund
+        ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, 40);
+        ctx.quadraticCurveTo(WORLD_W / 2, 110, WORLD_W, 40);
+        ctx.stroke();
+        for (let i = 1; i <= 7; i++) {
+          const lx = (WORLD_W / 8) * i;
+          const ly = 40 + Math.sin((i / 8) * Math.PI) * 35;
+          ctx.fillStyle = i % 2 === 0 ? 'rgba(244,201,93,0.45)' : 'rgba(232,93,117,0.4)';
+          ctx.beginPath();
+          ctx.arc(lx, ly, 4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Plattformen
+        for (const p of level.platforms) {
+          if (p.type === 'crumbly' && p.state === 'gone') continue;
+          ctx.save();
+          if (p.type === 'crumbly' && p.state === 'shaking') {
+            ctx.translate((Math.random() - 0.5) * 4, 0);
+          }
+          if (p.type === 'solid') {
+            ctx.fillStyle = '#5c3c24';
+            ctx.fillRect(p.x, p.y, p.w, p.h);
+            ctx.fillStyle = '#8b5e3c';
+            ctx.fillRect(p.x, p.y, p.w, 6);
+          } else if (p.type === 'crumbly') {
+            ctx.fillStyle = '#b9834e';
+            ctx.fillRect(p.x, p.y, p.w, p.h);
+            ctx.strokeStyle = '#6b4226';
+            ctx.strokeRect(p.x, p.y, p.w, p.h);
+          } else if (p.type === 'spring') {
+            const squish = p.bounce * 6;
+            ctx.fillStyle = '#d63638';
+            ctx.beginPath();
+            ctx.roundRect(p.x, p.y - squish, p.w, p.h + squish, 6);
+            ctx.fill();
+            ctx.fillStyle = '#f4c95d';
+            ctx.fillRect(p.x + p.w * 0.2, p.y - squish, p.w * 0.6, 5);
+          }
+          ctx.restore();
+        }
+
+        // Gefahren (verschütteter heißer Tee)
+        for (const h of level.hazards) {
+          ctx.fillStyle = '#c84b31';
+          ctx.beginPath();
+          ctx.
