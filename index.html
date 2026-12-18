@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0c1714" />
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" href="./icon-192.png" />
-  <title>Wichtel-Sprung – PWA v10</title>
+  <title>Wichtel-Sprung – PWA v11</title>
   <style>
     :root {
       --bg: #0c1714;
@@ -44,8 +44,10 @@
       flex-direction: column;
       justify-content: flex-start;
       align-items: center;
-      padding: max(12px, env(safe-area-inset-top)) 10px max(12px, env(safe-area-inset-bottom)) 10px;
+      gap: 18px;
+      padding: max(10px, env(safe-area-inset-top)) 10px max(12px, env(safe-area-inset-bottom)) 10px;
       z-index: 10;
+      min-height: 0;
     }
     .rail-left {
       padding-left: max(10px, env(safe-area-inset-left));
@@ -56,14 +58,16 @@
       border-left: 1px solid var(--border);
     }
 
-    /* Steuer-Buttons auf ca. 1/3 der Screenhöhe von unten positionieren */
+    /* Steuer-Buttons mit garantiertem Mindestabstand zu den HUD-Icons/Menü */
     .controls-zone {
       margin-top: auto;
-      margin-bottom: clamp(44px, 20vh, 110px);
+      margin-bottom: clamp(22px, 14vh, 72px);
+      padding-top: 14px;
       width: 100%;
       display: flex;
       align-items: center;
       justify-content: center;
+      flex-shrink: 0;
     }
 
     /* Linke Item-Anzeige als Icons */
@@ -72,10 +76,11 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 7px;
+      gap: 5px;
+      flex-shrink: 0;
     }
     .items-label {
-      font-size: 10px;
+      font-size: 9.5px;
       font-weight: 700;
       letter-spacing: 0.05em;
       text-transform: uppercase;
@@ -83,14 +88,14 @@
     }
     .item-slots {
       display: grid;
-      grid-template-columns: repeat(3, 30px);
-      gap: 6px;
+      grid-template-columns: repeat(4, 26px);
+      gap: 4px;
       justify-content: center;
     }
     .slot {
-      width: 30px;
-      height: 30px;
-      border-radius: 8px;
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
       background: rgba(255, 255, 255, 0.06);
       border: 1.5px solid rgba(255, 255, 255, 0.14);
       display: flex;
@@ -102,15 +107,15 @@
     .slot.carried {
       background: rgba(244, 201, 93, 0.18);
       border-color: var(--accent);
-      transform: scale(1.06);
+      transform: scale(1.05);
     }
     .slot.delivered {
       background: rgba(45, 130, 87, 0.35);
       border-color: #6fe39c;
     }
     .slot svg {
-      width: 18px;
-      height: 18px;
+      width: 16px;
+      height: 16px;
       opacity: 0.22;
       filter: grayscale(1);
     }
@@ -123,36 +128,36 @@
       content: "✓";
       position: absolute;
       right: -3px;
-      bottom: -4px;
-      font-size: 10px;
+      bottom: -3px;
+      font-size: 9px;
       font-weight: 900;
       color: #0c1714;
       background: #6fe39c;
-      width: 13px;
-      height: 13px;
+      width: 12px;
+      height: 12px;
       border-radius: 50%;
       display: flex;
       align-items: center;
       justify-content: center;
     }
     .items-sub {
-      font-size: 11px;
-      opacity: 0.78;
+      font-size: 10.5px;
+      opacity: 0.82;
       text-align: center;
-      line-height: 1.25;
+      line-height: 1.2;
     }
 
     /* Lebensanzeige (Herzen) */
     .lives-row {
       display: flex;
-      gap: 6px;
+      gap: 5px;
       align-items: center;
       justify-content: center;
       margin-top: 2px;
     }
     .heart {
-      width: 20px;
-      height: 20px;
+      width: 18px;
+      height: 18px;
       transition: transform 0.18s ease, opacity 0.18s ease, filter 0.18s ease;
     }
     .heart.lost {
@@ -166,7 +171,8 @@
       width: 100%;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 6px;
+      flex-shrink: 0;
     }
     .menu-btn {
       width: 100%;
@@ -174,8 +180,8 @@
       color: var(--text);
       border: 1px solid rgba(255, 255, 255, 0.18);
       border-radius: 10px;
-      padding: 8px 6px;
-      font-size: 11px;
+      padding: 6px 5px;
+      font-size: 10.5px;
       font-weight: 700;
       cursor: pointer;
       display: flex;
@@ -189,14 +195,14 @@
       transform: scale(0.96);
     }
     .menu-btn span.ico {
-      font-size: 15px;
+      font-size: 14px;
       line-height: 1;
     }
 
     /* Tactile Gamepad-Buttons mit zentrierten SVG-Pfeilen */
     .dpad {
       display: flex;
-      gap: 10px;
+      gap: 9px;
       align-items: center;
       justify-content: center;
       width: 100%;
@@ -208,9 +214,9 @@
       width: 100%;
     }
     .tbtn {
-      width: 56px;
-      height: 56px;
-      border-radius: 18px;
+      width: 52px;
+      height: 52px;
+      border-radius: 16px;
       background: linear-gradient(180deg, #274a41 0%, #1a332d 100%);
       border: 1.5px solid rgba(255, 255, 255, 0.24);
       border-bottom: 4px solid #0e1e1a;
@@ -225,8 +231,8 @@
       transition: transform 0.08s ease, box-shadow 0.08s ease, border-color 0.08s ease, background 0.08s ease;
     }
     .tbtn svg {
-      width: 24px;
-      height: 24px;
+      width: 23px;
+      height: 23px;
       display: block;
       pointer-events: none;
     }
@@ -239,8 +245,8 @@
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.2);
     }
     .tbtn.jump {
-      width: 78px;
-      height: 78px;
+      width: 72px;
+      height: 72px;
       border-radius: 50%;
       background: linear-gradient(180deg, #e04f4f 0%, #b42d2f 100%);
       border: 2px solid rgba(255, 224, 214, 0.48);
@@ -249,8 +255,8 @@
       box-shadow: 0 8px 18px rgba(0, 0, 0, 0.42), inset 0 2px 0 rgba(255, 255, 255, 0.3);
     }
     .tbtn.jump svg {
-      width: 34px;
-      height: 34px;
+      width: 31px;
+      height: 31px;
     }
     .tbtn.jump.active, .tbtn.jump:active {
       transform: translateY(3px) scale(0.95);
@@ -258,6 +264,17 @@
       border-color: #ffe0a8;
       background: linear-gradient(180deg, #f05f5f 0%, #c83537 100%);
       color: #fff;
+    }
+
+    /* Auf sehr niedrigen Browser-Viewports (z. B. mit Adress- & Navigationsleiste) */
+    @media (max-height: 430px) {
+      .rail { gap: 10px; padding-top: 6px; padding-bottom: 8px; }
+      .controls-zone { margin-bottom: 8px; padding-top: 8px; }
+      .tbtn { width: 46px; height: 46px; border-radius: 14px; }
+      .tbtn.jump { width: 62px; height: 62px; }
+      .slot { width: 23px; height: 23px; }
+      .slot svg { width: 14px; height: 14px; }
+      .menu-btn { padding: 4px; font-size: 10px; }
     }
 
     /* Spielfeld-Mitte */
@@ -279,14 +296,14 @@
     /* Toast-Hinweis im Spielfeld */
     .toast {
       position: absolute;
-      top: 14px;
+      top: 12px;
       left: 50%;
       transform: translateX(-50%) translateY(-10px);
       z-index: 15;
       background: rgba(158, 56, 36, 0.94);
       border: 1px solid rgba(255, 225, 205, 0.45);
       color: #fff6e5;
-      padding: 7px 14px;
+      padding: 6px 14px;
       border-radius: 999px;
       font-size: 12px;
       font-weight: 700;
@@ -307,7 +324,7 @@
     /* Kurzer Level-Einblender */
     .level-banner {
       position: absolute;
-      top: 14px;
+      top: 12px;
       left: 50%;
       transform: translateX(-50%);
       z-index: 12;
@@ -429,7 +446,7 @@
       <div class="items-panel">
         <div class="items-label">Gesammelt</div>
         <div class="item-slots" id="itemSlots"></div>
-        <div class="items-sub" id="itemsSummary">0 / 5 am Baum</div>
+        <div class="items-sub" id="itemsSummary">0 / 8 am Baum</div>
         <div class="lives-row" id="livesRow" aria-label="Leben"></div>
       </div>
 
@@ -452,7 +469,7 @@
     <!-- Freies Spielfeld in der Mitte -->
     <main class="stage">
       <canvas id="game"></canvas>
-      <div class="level-banner" id="levelBanner">Level 1: Langes Regalbrett</div>
+      <div class="level-banner" id="levelBanner">Level 1: Großes Wohnzimmer-Regal</div>
       <div class="toast" id="teaToast">Uups – nasser Tee! Ungesicherte Sachen fallen raus …</div>
     </main>
 
@@ -484,7 +501,7 @@
 
   <div class="overlay show" id="startOverlay">
     <h2>Wer soll heute springen?</h2>
-    <p>Level 1: <strong>Langes Regalbrett</strong> – bring alle 5 Sachen zum Baum und weiche dem Tee aus (3 Herzen).</p>
+    <p>Erweitertes Level: <strong>Großes Wohnzimmer-Regal</strong> – bring alle 8 Sachen zum Baum und weiche dem Tee aus (3 Herzen).</p>
     <div class="char-grid">
       <button class="char-card selected" data-variant="girl" type="button">
         <canvas id="previewGirl" width="88" height="88"></canvas>
@@ -527,7 +544,7 @@
       const levelBanner = document.getElementById('levelBanner');
 
       const TILE = 48;
-      const WORLD_W = 28 * TILE;
+      const WORLD_W = 46 * TILE;
       const WORLD_H = 9 * TILE;
       const MAX_LIVES = 3;
 
@@ -588,40 +605,58 @@
 
       const level = {
         spawn: { x: 1.2 * TILE, y: 7 * TILE },
-        tree: { x: 25.5 * TILE, y: 5.7 * TILE, w: 68, h: 112 },
+        tree: { x: 43.3 * TILE, y: 5.7 * TILE, w: 68, h: 112 },
         platforms: [
           { x: 0, y: 8 * TILE, w: WORLD_W, h: 1 * TILE, type: 'solid' },
+          // Abschnitt 1: Einstieg & erstes Regal
           { x: 2.3 * TILE, y: 6.3 * TILE, w: 2.1 * TILE, h: 18, type: 'solid' },
           { x: 5.2 * TILE, y: 5.3 * TILE, w: 2.2 * TILE, h: 16, type: 'crumbly', state: 'idle', timer: 0 },
           { x: 9.8 * TILE, y: 7.65 * TILE, w: 1.35 * TILE, h: 16, type: 'spring', bounce: 0 },
           { x: 11.8 * TILE, y: 5.5 * TILE, w: 2.4 * TILE, h: 18, type: 'solid' },
           { x: 15.2 * TILE, y: 4.5 * TILE, w: 2.2 * TILE, h: 16, type: 'crumbly', state: 'idle', timer: 0 },
+          // Abschnitt 2: Keksdose & Treppen-Kaskade
           { x: 18.6 * TILE, y: 6.1 * TILE, w: 2.2 * TILE, h: 18, type: 'solid' },
           { x: 21.8 * TILE, y: 7.65 * TILE, w: 1.35 * TILE, h: 16, type: 'spring', bounce: 0 },
-          { x: 22.8 * TILE, y: 5.2 * TILE, w: 2.0 * TILE, h: 18, type: 'solid' }
+          { x: 22.8 * TILE, y: 5.2 * TILE, w: 2.1 * TILE, h: 18, type: 'solid' },
+          { x: 25.8 * TILE, y: 4.2 * TILE, w: 2.1 * TILE, h: 16, type: 'crumbly', state: 'idle', timer: 0 },
+          { x: 28.8 * TILE, y: 5.8 * TILE, w: 2.3 * TILE, h: 18, type: 'solid' },
+          // Abschnitt 3: Tee-Parcours & Final-Sprung
+          { x: 33.4 * TILE, y: 7.65 * TILE, w: 1.35 * TILE, h: 16, type: 'spring', bounce: 0 },
+          { x: 34.4 * TILE, y: 5.4 * TILE, w: 2.2 * TILE, h: 16, type: 'crumbly', state: 'idle', timer: 0 },
+          { x: 37.6 * TILE, y: 4.3 * TILE, w: 2.2 * TILE, h: 18, type: 'solid' },
+          { x: 40.5 * TILE, y: 6.2 * TILE, w: 2.0 * TILE, h: 18, type: 'solid' }
         ],
         hazards: [
           { x: 7.9 * TILE, y: 7.72 * TILE, w: 1.3 * TILE, h: 14, kind: 'tea' },
           { x: 16.3 * TILE, y: 7.72 * TILE, w: 1.4 * TILE, h: 14, kind: 'tea' },
-          { x: 20.1 * TILE, y: 7.72 * TILE, w: 1.2 * TILE, h: 14, kind: 'tea' }
+          { x: 20.4 * TILE, y: 7.72 * TILE, w: 1.2 * TILE, h: 14, kind: 'tea' },
+          { x: 27.3 * TILE, y: 7.72 * TILE, w: 1.45 * TILE, h: 14, kind: 'tea' },
+          { x: 31.6 * TILE, y: 7.72 * TILE, w: 1.4 * TILE, h: 14, kind: 'tea' },
+          { x: 38.2 * TILE, y: 7.72 * TILE, w: 1.6 * TILE, h: 14, kind: 'tea' }
         ],
         items: [
-          { id: 1, x: 3.35 * TILE, y: 5.3 * TILE, kind: 'bauble', color: '#e85d75', status: 'world' },
-          { id: 2, x: 6.3 * TILE, y: 4.3 * TILE, kind: 'gift', color: '#f4c95d', status: 'world' },
-          { id: 3, x: 13.0 * TILE, y: 4.5 * TILE, kind: 'bauble', color: '#56c2ff', status: 'world' },
-          { id: 4, x: 16.3 * TILE, y: 3.5 * TILE, kind: 'gift', color: '#9be564', status: 'world' },
-          { id: 5, x: 23.8 * TILE, y: 4.2 * TILE, kind: 'bauble', color: '#f4c95d', status: 'world' }
+          { id: 1, x: 3.35 * TILE, y: 5.3 * TILE, kind: 'bauble', color: '#e85d75', status: 'world', respawnTimer: 0 },
+          { id: 2, x: 6.3 * TILE, y: 4.3 * TILE, kind: 'gift', color: '#f4c95d', status: 'world', respawnTimer: 0 },
+          { id: 3, x: 13.0 * TILE, y: 4.5 * TILE, kind: 'bauble', color: '#56c2ff', status: 'world', respawnTimer: 0 },
+          { id: 4, x: 16.3 * TILE, y: 3.5 * TILE, kind: 'gift', color: '#9be564', status: 'world', respawnTimer: 0 },
+          { id: 5, x: 23.85 * TILE, y: 4.2 * TILE, kind: 'bauble', color: '#f4c95d', status: 'world', respawnTimer: 0 },
+          { id: 6, x: 26.85 * TILE, y: 3.2 * TILE, kind: 'gift', color: '#ff8a5b', status: 'world', respawnTimer: 0 },
+          { id: 7, x: 35.5 * TILE, y: 4.4 * TILE, kind: 'bauble', color: '#c77dff', status: 'world', respawnTimer: 0 },
+          { id: 8, x: 38.7 * TILE, y: 3.3 * TILE, kind: 'gift', color: '#4cc9f0', status: 'world', respawnTimer: 0 }
         ]
       };
 
       const BAUBLE_SPOTS = [
         { dx: 34, dy: 28 },
         { dx: 22, dy: 52 },
-        { dx: 46, dy: 64 }
+        { dx: 46, dy: 64 },
+        { dx: 34, dy: 78 }
       ];
       const GIFT_SPOTS = [
-        { dx: 12, dy: 103 },
-        { dx: 54, dy: 103 }
+        { dx: 10, dy: 103 },
+        { dx: 26, dy: 103 },
+        { dx: 42, dy: 103 },
+        { dx: 58, dy: 103 }
       ];
 
       function getTargetSpotForItem(it, deliveredList) {
@@ -671,8 +706,8 @@
       let flashAlpha = 0;
       const particles = [];
 
-      const snowflakes = Array.from({ length: 48 }, () => ({
-        x: Math.random() * 1400,
+      const snowflakes = Array.from({ length: 64 }, () => ({
+        x: Math.random() * 2200,
         y: Math.random() * 190,
         r: 1 + Math.random() * 1.8,
         speed: 14 + Math.random() * 22,
@@ -689,7 +724,7 @@
         teaToast.textContent = msg;
         teaToast.classList.add('show');
         clearTimeout(toastTimeout);
-        toastTimeout = setTimeout(() => teaToast.classList.remove('show'), 1500);
+        toastTimeout = setTimeout(() => teaToast.classList.remove('show'), 1700);
       }
 
       function triggerShake(intensity = 3, duration = 0.1) {
@@ -894,7 +929,8 @@
         const dropped = [];
         level.items.forEach((it, idx) => {
           if (it.status === 'carried') {
-            it.status = 'world';
+            it.status = 'respawning';
+            it.respawnTimer = 2.6 + idx * 0.25;
             const angle = -Math.PI * 0.8 + idx * 0.45;
             dropped.push({
               kind: it.kind,
@@ -957,7 +993,10 @@
 
       function resetRun(fullReset = false) {
         if (fullReset) {
-          level.items.forEach(it => it.status = 'world');
+          level.items.forEach(it => {
+            it.status = 'world';
+            it.respawnTimer = 0;
+          });
           won = false;
           lost = false;
           lives = MAX_LIVES;
@@ -1010,9 +1049,27 @@
         for (const s of snowflakes) {
           s.y += s.speed * dt;
           s.x += Math.sin(s.drift + performance.now() * 0.001) * 8 * dt;
-          if (s.y > 190) { s.y = -4; s.x = Math.random() * 1400; }
-          if (s.x < 0) s.x = 1400;
-          if (s.x > 1400) s.x = 0;
+          if (s.y > 190) { s.y = -4; s.x = Math.random() * 2200; }
+          if (s.x < 0) s.x = 2200;
+          if (s.x > 2200) s.x = 0;
+        }
+
+        // Verzögertes Wiedererscheinen verlorener Items (keine Duplikate!)
+        for (const it of level.items) {
+          if (it.status === 'respawning') {
+            it.respawnTimer -= dt;
+            if (it.respawnTimer <= 0) {
+              it.status = 'world';
+              it.respawnTimer = 0;
+              spawnParticles(it.x, it.y, 10, {
+                color: '#f4c95d',
+                speedMin: 20,
+                speedMax: 70,
+                gravity: 40
+              });
+              updateHUD();
+            }
+          }
         }
 
         for (let i = particles.length - 1; i >= 0; i--) {
@@ -1197,7 +1254,7 @@
 
       function drawSack(carriedItems, bob, pop) {
         const count = carriedItems.length;
-        const fill = Math.min(1, count / 5);
+        const fill = Math.min(1, count / 8);
         const swell = 1 + fill * 0.3 + pop * 0.14;
 
         ctx.save();
