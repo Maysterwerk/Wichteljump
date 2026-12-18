@@ -58,16 +58,51 @@
       border-left: 1px solid var(--border);
     }
 
-    /* Steuer-Buttons etwas höher und näher zusammen */
+    /* Steuer-Buttons flexibel positionierbar (oben / mitte / unten / frei) */
+    .rail {
+      position: relative;
+    }
     .controls-zone {
-      margin-top: auto;
-      margin-bottom: clamp(46px, 21vh, 104px);
-      padding-top: 10px;
-      width: 100%;
+      position: absolute;
+      left: 8px;
+      right: 8px;
+      top: var(--pad-y, 62%);
+      transform: translateY(-50%);
+      width: auto;
       display: flex;
       align-items: center;
       justify-content: center;
-      flex-shrink: 0;
+      transition: top 0.18s ease;
+    }
+    .rail[data-pad-pos="top"] .controls-zone { top: 44%; }
+    .rail[data-pad-pos="mid"] .controls-zone { top: 60%; }
+    .rail[data-pad-pos="bottom"] .controls-zone { top: 77%; }
+
+    .pad-pos-bar {
+      margin-top: auto;
+      width: 100%;
+      display: flex;
+      gap: 3px;
+      justify-content: center;
+      padding-top: 4px;
+    }
+    .pad-pos-btn {
+      flex: 1;
+      background: rgba(255,255,255,0.06);
+      color: var(--text);
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 6px;
+      padding: 3px 0;
+      font-size: 9px;
+      font-weight: 700;
+      cursor: pointer;
+      opacity: 0.72;
+    }
+    .pad-pos-btn.active {
+      background: var(--accent);
+      color: #0c1714;
+      border-color: #fff3c4;
+      opacity: 1;
     }
 
     /* Level-Badge in der linken Leiste */
@@ -579,7 +614,7 @@
         <div class="lives-row" id="livesRow" aria-label="Leben"></div>
       </div>
 
-      <div class="controls-zone">
+      <div class="controls-zone" data-draggable-pad>
         <div class="dpad">
           <button class="tbtn" data-key="left" type="button" aria-label="Links">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -592,6 +627,11 @@
             </svg>
           </button>
         </div>
+      </div>
+      <div class="pad-pos-bar" role="group" aria-label="Steuerung Höhe">
+        <button class="pad-pos-btn" data-pad-pos="top" type="button" title="Buttons oben">Oben</button>
+        <button class="pad-pos-btn active" data-pad-pos="mid" type="button" title="Buttons mitte">Mitte</button>
+        <button class="pad-pos-btn" data-pad-pos="bottom" type="button" title="Buttons unten">Unten</button>
       </div>
     </aside>
 
@@ -625,7 +665,7 @@
         </button>
       </div>
 
-      <div class="controls-zone">
+      <div class="controls-zone" data-draggable-pad>
         <div class="action">
           <button class="tbtn jump" data-key="jump" type="button" aria-label="Springen">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -704,7 +744,8 @@
           moverSpeedMult: 0,
           disableMovers: true,
           disableCrumbly: true,
-          dropCap: 1
+          dropCap: 0,
+          keepCarriedOnRespawn: true
         },
         easy: {
           label: 'Entspannt',
@@ -1364,11 +1405,16 @@
         const dropped = [];
         let droppedCount = 0;
         const dropCap = DIFFICULTIES[currentDiff].dropCap;
+        const keepCarried = !!DIFFICULTIES[currentDiff].keepCarriedOnRespawn;
+        // Nur Items verlieren, die NACH der Laterne eingesammelt wurden (oder im Sack sind, falls kein Keep)
+        const carriedSnapshot = level.items.map(it => it.status);
         level.items.forEach((it, idx) => {
-          if (it.status === 'carried' && droppedCount < dropCap) {
+          if (it.status === 'carried' && !keepCarried && droppedCount < dropCap) {
+            const wasCarriedAtCp = checkpoint && checkpoint.lit && checkpoint.itemStatuses && checkpoint.itemStatuses[idx] === 'carried';
+            if (wasCarriedAtCp) return;
             droppedCount++;
             it.status = 'respawning';
-            it.respawnTimer = 2.6 + idx * 0.25;
+            it.respawnTimer = 2.2 + idx * 0.2;
             const angle = -Math.PI * 0.8 + idx * 0.45;
             dropped.push({
               kind: it.kind,
@@ -1582,7 +1628,25 @@
           stageTransition.classList.remove('show');
           winOverlay.classList.remove('show');
           loseOverlay.classList.remove('show');
-          syncRunLockUI();
+    
+      // Steuer-Buttons Höhe (Oben / Mitte / Unten + freies Ziehen)
+      const rails = document.querySelectorAll('.rail');
+      const posBtns = document.querySelectorAll('.pad-pos-btn');
+      function applyPadPos(pos) {
+        rails.forEach(r => {
+          r.dataset.padPos = pos;
+          r.style.removeProperty('--pad-y');
+        });
+        posBtns.forEach(b => b.classList.toggle('active', b.dataset.padPos === pos));
+        try { localStorage.setItem('wichtel_pad_pos', pos); } catch (e) {}
+      }
+      posBtns.forEach(b => b.addEventListener('click', () => applyPadPos(b.dataset.padPos)));
+      try {
+        const savedPos = localStorage.getItem('wichtel_pad_pos');
+        if (savedPos && ['top', 'mid', 'bottom'].includes(savedPos)) applyPadPos(savedPos);
+      } catch (e) {}
+
+            syncRunLockUI();
           loadLevel(0);
         } else {
           loadLevel(currentLevelIdx);
@@ -1774,7 +1838,15 @@
               loseOverlay.classList.add('show');
               return;
             }
-            if (checkpoint && checkpoint.lit && Array.isArray(checkpoint.itemStatuses)) {
+            if (DIFFICULTIES[currentDiff].keepCarriedOnRespawn) {
+              level.items.forEach(it => {
+                if (it.status === 'respawning') {
+                  it.status = 'carried';
+                  it.respawnTimer = 0;
+                }
+              });
+              updateHUD();
+            } else if (checkpoint && checkpoint.lit && Array.isArray(checkpoint.itemStatuses)) {
               level.items.forEach((it, idx) => {
                 const snap = checkpoint.itemStatuses[idx];
                 if (snap === 'delivered') {
