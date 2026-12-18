@@ -1637,7 +1637,12 @@
         syncRunLockUI();
         startOverlay.classList.add('show');
       });
-      document.getElementById('restartBtn').addEventListener('click', () => resetRun(true));
+      document.getElementById('restartBtn').addEventListener('click', () => {
+        resetRun(true);
+        gameStarted = false;
+        syncRunLockUI();
+        startOverlay.classList.add('show');
+      });
       document.getElementById('playAgainBtn').addEventListener('click', () => resetRun(true));
       document.getElementById('retryBtn').addEventListener('click', () => resetRun(true));
 
@@ -2855,7 +2860,7 @@
           ctx.restore();
         }
 
-        for (const m of (level.movers || [])) {
+        if (!DIFFICULTIES[currentDiff].disableMovers) for (const m of (level.movers || [])) {
           const bobY = m.kind === 'bird' ? Math.sin(performance.now() * 0.006 + m.phase) * 8 : 0;
           const mx = m.x + m.w / 2;
           const my = m.y + bobY + m.h / 2;
