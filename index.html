@@ -713,6 +713,10 @@
           <span class="ico">↺</span>
           <span>Neustart</span>
         </button>
+        <button class="menu-btn" id="levelMenuBtn" type="button">
+          <span class="ico">🗺️</span>
+          <span>Level</span>
+        </button>
         <button class="menu-btn" id="padMenuBtn" type="button">
           <span class="ico">🎛️</span>
           <span>Buttons</span>
@@ -734,7 +738,7 @@
 
   <div class="overlay show" id="startOverlay">
     <h2>Wer soll heute springen?</h2>
-    <p>3 Level warten: <strong>Wohnzimmer-Regal</strong>, <strong>Kamin-Galerie</strong> &amp; <strong>Winterwald im Schnee</strong> – inkl. Keks-Power-Ups!</p>
+    <p>4 Level warten: <strong>Wohnzimmer-Regal</strong>, <strong>Kamin-Galerie</strong>, <strong>Winterwald im Schnee</strong> &amp; <strong>Dachboden</strong> – inkl. Keks-Power-Ups &amp; Level-Auswahl!</p>
     <div class="char-grid">
       <button class="char-card selected" data-variant="girl" type="button">
         <canvas id="previewGirl" width="88" height="88"></canvas>
@@ -757,7 +761,7 @@
   </div>
 
   <div class="overlay" id="winOverlay">
-    <h2>Alle 3 Level gemeistert!</h2>
+    <h2 id="winTitle">Alle Level gemeistert!</h2>
     <p id="winDetails">Der Wichtel hat alle Geschenke an alle drei Bäume gebracht.</p>
     <button class="primary-btn" id="playAgainBtn" type="button">Nochmal spielen</button>
   </div>
@@ -772,6 +776,14 @@
     </div>
     <button class="primary-btn" id="closePadBtn" type="button">Fertig</button>
   </div>
+
+  <div class="overlay" id="levelOverlay">
+    <h2>Level-Auswahl</h2>
+    <p>Direkt in ein Level springen (ideal zum Testen).</p>
+    <div class="diff-row" id="levelSelectGrid" role="group" aria-label="Level wählen" style="max-width:520px;"></div>
+    <button class="primary-btn" id="closeLevelBtn" type="button">Schließen</button>
+  </div>
+
   <div class="overlay" id="loseOverlay">
     <h2>Oh nein – Tee-Pause!</h2>
     <p id="loseDetails">Alle 3 Herzen sind verbraucht. Versuch es gleich noch einmal!</p>
@@ -1009,6 +1021,74 @@
             { kind: 'mouse', x: 11.2 * TILE, y: 7.62 * TILE, w: 30, h: 18, minX: 9.8 * TILE, maxX: 13.6 * TILE, speed: 86, dir: 1, phase: 0.7 },
             { kind: 'bird', x: 23.5 * TILE, y: 2.9 * TILE, w: 36, h: 22, minX: 19.5 * TILE, maxX: 28.5 * TILE, speed: 112, dir: 1, phase: 2.1 },
             { kind: 'bird', x: 42.0 * TILE, y: 2.7 * TILE, w: 36, h: 22, minX: 38.5 * TILE, maxX: 47.0 * TILE, speed: 118, dir: -1, phase: 1.5 }
+          ]
+        },
+        {
+          id: 4,
+          name: 'Level 4: Dachboden & Spielzeugkiste',
+          worldW: 54 * TILE,
+          bgTop: '#16110d',
+          bgMid: '#261c14',
+          bgBot: '#332419',
+          spawn: { x: 1.2 * TILE, y: 7 * TILE },
+          tree: { x: 50.8 * TILE, y: 5.7 * TILE, w: 68, h: 112 },
+          platforms: [
+            // Boden mit zwei Lücken
+            { x: 0, y: 8 * TILE, w: 17.5 * TILE, h: 1 * TILE, type: 'solid' },
+            { x: 20.0 * TILE, y: 8 * TILE, w: 15.0 * TILE, h: 1 * TILE, type: 'solid' },
+            { x: 37.5 * TILE, y: 8 * TILE, w: 16.5 * TILE, h: 1 * TILE, type: 'solid' },
+
+            // Start-Aufstieg mit Sprungfeder
+            { x: 2.8 * TILE, y: 6.3 * TILE, w: 2.1 * TILE, h: 18, type: 'solid' },
+            { x: 5.6 * TILE, y: 7.65 * TILE, w: 1.35 * TILE, h: 16, type: 'spring', bounce: 0 },
+            { x: 7.8 * TILE, y: 4.9 * TILE, w: 2.0 * TILE, h: 16, type: 'crumbly', state: 'idle', timer: 0 },
+            { x: 11.0 * TILE, y: 3.9 * TILE, w: 2.2 * TILE, h: 18, type: 'solid' },
+            { x: 14.3 * TILE, y: 5.2 * TILE, w: 2.0 * TILE, h: 16, type: 'crumbly', state: 'idle', timer: 0 },
+
+            // Brücke über Lücke 1
+            { x: 17.7 * TILE, y: 6.3 * TILE, w: 2.1 * TILE, h: 18, type: 'solid' },
+
+            // Mittelteil: Dachbalken & Federn
+            { x: 21.8 * TILE, y: 7.65 * TILE, w: 1.35 * TILE, h: 16, type: 'spring', bounce: 0 },
+            { x: 24.0 * TILE, y: 4.8 * TILE, w: 2.1 * TILE, h: 18, type: 'solid' },
+            { x: 27.3 * TILE, y: 3.8 * TILE, w: 2.0 * TILE, h: 16, type: 'crumbly', state: 'idle', timer: 0 },
+            { x: 30.6 * TILE, y: 5.1 * TILE, w: 2.2 * TILE, h: 18, type: 'solid' },
+            { x: 33.4 * TILE, y: 7.65 * TILE, w: 1.35 * TILE, h: 16, type: 'spring', bounce: 0 },
+
+            // Brücke über Lücke 2
+            { x: 35.3 * TILE, y: 5.9 * TILE, w: 2.0 * TILE, h: 16, type: 'crumbly', state: 'idle', timer: 0 },
+
+            // Finale zum Baum
+            { x: 39.2 * TILE, y: 4.6 * TILE, w: 2.2 * TILE, h: 18, type: 'solid' },
+            { x: 42.6 * TILE, y: 3.8 * TILE, w: 2.0 * TILE, h: 16, type: 'crumbly', state: 'idle', timer: 0 },
+            { x: 45.8 * TILE, y: 5.5 * TILE, w: 2.1 * TILE, h: 18, type: 'solid' },
+            { x: 48.2 * TILE, y: 6.6 * TILE, w: 1.6 * TILE, h: 18, type: 'solid' }
+          ],
+          hazards: [
+            { x: 8.6 * TILE, y: 7.72 * TILE, w: 1.45 * TILE, h: 14, kind: 'tea' },
+            { x: 13.0 * TILE, y: 7.62 * TILE, w: 1.15 * TILE, h: 18, kind: 'candle' },
+            { x: 25.8 * TILE, y: 7.66 * TILE, w: 1.4 * TILE, h: 16, kind: 'ember' },
+            { x: 29.2 * TILE, y: 7.72 * TILE, w: 1.45 * TILE, h: 14, kind: 'tea' },
+            { x: 41.0 * TILE, y: 7.62 * TILE, w: 1.15 * TILE, h: 18, kind: 'candle' },
+            { x: 44.6 * TILE, y: 7.66 * TILE, w: 1.45 * TILE, h: 16, kind: 'ember' }
+          ],
+          items: [
+            { id: 401, x: 3.85 * TILE, y: 5.3 * TILE, kind: 'bauble', color: '#f4c95d', status: 'world', respawnTimer: 0 },
+            { id: 402, x: 8.8 * TILE, y: 3.9 * TILE, kind: 'gift', color: '#ff8a5b', status: 'world', respawnTimer: 0 },
+            { id: 403, x: 12.1 * TILE, y: 2.9 * TILE, kind: 'bauble', color: '#56c2ff', status: 'world', respawnTimer: 0 },
+            { id: 404, x: 18.75 * TILE, y: 5.3 * TILE, kind: 'gift', color: '#9be564', status: 'world', respawnTimer: 0 },
+            { id: 405, x: 25.05 * TILE, y: 3.8 * TILE, kind: 'bauble', color: '#e85d75', status: 'world', respawnTimer: 0 },
+            { id: 406, x: 28.3 * TILE, y: 2.8 * TILE, kind: 'gift', color: '#ffd166', status: 'world', respawnTimer: 0 },
+            { id: 407, x: 36.3 * TILE, y: 4.9 * TILE, kind: 'bauble', color: '#c77dff', status: 'world', respawnTimer: 0 },
+            { id: 408, x: 43.6 * TILE, y: 2.8 * TILE, kind: 'gift', color: '#4cc9f0', status: 'world', respawnTimer: 0 }
+          ],
+          heartBoxes: [
+            { id: 'hb4', x: 31.4 * TILE, y: 3.1 * TILE, w: 32, h: 32, opened: false, bump: 0 }
+          ],
+          movers: [
+            { kind: 'mouse', x: 10.2 * TILE, y: 7.62 * TILE, w: 30, h: 18, minX: 9.2 * TILE, maxX: 12.5 * TILE, speed: 90, dir: 1, phase: 0.4 },
+            { kind: 'mouse', x: 22.8 * TILE, y: 7.62 * TILE, w: 30, h: 18, minX: 21.0 * TILE, maxX: 25.2 * TILE, speed: 94, dir: -1, phase: 1.8 },
+            { kind: 'bird', x: 38.5 * TILE, y: 2.6 * TILE, w: 36, h: 22, minX: 35.5 * TILE, maxX: 46.5 * TILE, speed: 112, dir: 1, phase: 0.9 }
           ]
         }
       ];
@@ -1857,8 +1937,9 @@
               SFX.levelClear();
               if (isFinal) {
                 won = true;
+                const wt = document.getElementById('winTitle'); if (wt) wt.textContent = `Alle ${LEVELS.length} Level gemeistert!`;
                 winDetails.textContent = deaths === 0
-                  ? 'Perfekter Lauf durch alle 3 Level mit allen 3 Herzen!'
+                  ? `Perfekter Lauf durch alle ${LEVELS.length} Level mit allen ${MAX_LIVES} Herzen!`
                   : `Geschafft mit ${lives} übrigen ${lives === 1 ? 'Herz' : 'Herzen'}.`;
                 syncRunLockUI();
                 winOverlay.classList.add('show');
@@ -2555,6 +2636,43 @@
             ctx.beginPath();
             ctx.arc(sx, sy, s.r * 1.15, 0, Math.PI * 2);
             ctx.fill();
+          }
+        } else if (level.id === 4) {
+          // Level 4: Gemütlicher Dachboden mit schrägen Holzsparren, Dachfenstern & Spielzeugkisten
+          const beamSpacing = 360;
+          const beamOff = -(cameraX * 0.28) % beamSpacing;
+          for (let bx = beamOff - beamSpacing; bx < viewW + beamSpacing; bx += beamSpacing) {
+            ctx.fillStyle = '#3b281b';
+            ctx.fillRect(bx + 40, 0, 22, WORLD_H);
+            ctx.fillStyle = '#2d1e14';
+            ctx.beginPath();
+            ctx.moveTo(bx + 40, 0);
+            ctx.lineTo(bx + 180, 0);
+            ctx.lineTo(bx + 62, 130);
+            ctx.closePath();
+            ctx.fill();
+
+            // Kleines Dachfenster mit Nachthimmel
+            ctx.save();
+            ctx.translate(bx + 170, 56);
+            ctx.fillStyle = '#18283a';
+            ctx.beginPath();
+            ctx.roundRect(0, 0, 120, 96, 6);
+            ctx.fill();
+            ctx.strokeStyle = '#5c3d28';
+            ctx.lineWidth = 6;
+            ctx.stroke();
+            ctx.fillStyle = 'rgba(255, 245, 200, 0.85)';
+            ctx.beginPath();
+            ctx.arc(88, 28, 10, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            // Gestapelte Spielzeugkisten im Hintergrund
+            ctx.fillStyle = 'rgba(92, 54, 38, 0.55)';
+            ctx.fillRect(bx + 150, WORLD_H - 96, 56, 48);
+            ctx.fillStyle = 'rgba(130, 86, 48, 0.45)';
+            ctx.fillRect(bx + 210, WORLD_H - 80, 44, 32);
           }
         } else {
           // Level 2: Warme Kamin-Galerie mit Backstein-Akzenten, Kaminbögen & Goldrahmen
@@ -3321,7 +3439,54 @@
         closePadBtn.addEventListener('click', () => padOverlay.classList.remove('show'));
         padOverlay.addEventListener('click', (e) => { if (e.target === padOverlay) padOverlay.classList.remove('show'); });
       }
-            syncRunLockUI();
+      const levelOverlay = document.getElementById('levelOverlay');
+      const levelMenuBtn = document.getElementById('levelMenuBtn');
+      const closeLevelBtn = document.getElementById('closeLevelBtn');
+      const levelSelectGrid = document.getElementById('levelSelectGrid');
+
+      function renderLevelSelect() {
+        if (!levelSelectGrid) return;
+        levelSelectGrid.innerHTML = LEVELS.map((lvl, idx) => {
+          const isCur = idx === currentLevelIdx;
+          const shortName = lvl.name.replace(/^Level\s+\d+:\s*/i, '');
+          return `<button class="diff-btn ${isCur ? 'selected' : ''}" data-level-idx="${idx}" type="button" style="min-width:190px;text-align:left;padding:8px 12px;">
+            <div style="font-size:12px;">Level ${lvl.id} · ${shortName}</div>
+            <div style="font-size:10px;opacity:0.75;">${lvl.items.length} Items</div>
+          </button>`;
+        }).join('');
+        levelSelectGrid.querySelectorAll('[data-level-idx]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const idx = parseInt(btn.dataset.levelIdx, 10);
+            if (!Number.isNaN(idx)) {
+              won = false;
+              lost = false;
+              lives = MAX_LIVES;
+              transitionState = null;
+              stageTransition.classList.remove('show');
+              winOverlay.classList.remove('show');
+              loseOverlay.classList.remove('show');
+              startOverlay.classList.remove('show');
+              gameStarted = true;
+              syncRunLockUI();
+              loadLevel(idx);
+              levelOverlay.classList.remove('show');
+            }
+          });
+        });
+      }
+
+      if (levelMenuBtn && levelOverlay) {
+        levelMenuBtn.addEventListener('click', () => {
+          renderLevelSelect();
+          levelOverlay.classList.add('show');
+        });
+      }
+      if (closeLevelBtn && levelOverlay) {
+        closeLevelBtn.addEventListener('click', () => levelOverlay.classList.remove('show'));
+        levelOverlay.addEventListener('click', (e) => { if (e.target === levelOverlay) levelOverlay.classList.remove('show'); });
+      }
+
+      syncRunLockUI();
       updateHUD();
       requestAnimationFrame(loop);
     })();
