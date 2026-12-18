@@ -64,19 +64,20 @@
     }
     .controls-zone {
       position: absolute;
-      left: 8px;
-      right: 8px;
-      top: var(--pad-y, 62%);
+      left: 0;
+      right: 0;
+      top: var(--pad-y, 64%);
       transform: translateY(-50%);
-      width: auto;
+      width: 100%;
+      padding: 0 8px;
       display: flex;
       align-items: center;
       justify-content: center;
       transition: top 0.18s ease;
     }
-    .rail[data-pad-pos="top"] .controls-zone { top: 44%; }
-    .rail[data-pad-pos="mid"] .controls-zone { top: 60%; }
-    .rail[data-pad-pos="bottom"] .controls-zone { top: 77%; }
+    .rail[data-pad-pos="top"] .controls-zone { top: 46%; }
+    .rail[data-pad-pos="mid"] .controls-zone { top: 64%; }
+    .rail[data-pad-pos="bottom"] .controls-zone { top: 80%; }
 
     .pad-pos-bar {
       margin-top: auto;
@@ -251,8 +252,9 @@
 
     /* Tactile Gamepad-Buttons mit zentrierten SVG-Pfeilen */
     .dpad {
-      display: flex;
-      gap: 4px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
       align-items: center;
       justify-content: center;
       width: 100%;
@@ -264,9 +266,10 @@
       width: 100%;
     }
     .tbtn {
-      width: 60px;
-      height: 60px;
-      border-radius: 17px;
+      width: 100%;
+      min-width: 0;
+      height: 70px;
+      border-radius: 18px;
       background: linear-gradient(180deg, #274a41 0%, #1a332d 100%);
       border: 1.5px solid rgba(255, 255, 255, 0.24);
       border-bottom: 4px solid #0e1e1a;
@@ -628,11 +631,7 @@
           </button>
         </div>
       </div>
-      <div class="pad-pos-bar" role="group" aria-label="Steuerung Höhe">
-        <button class="pad-pos-btn" data-pad-pos="top" type="button" title="Buttons oben">Oben</button>
-        <button class="pad-pos-btn active" data-pad-pos="mid" type="button" title="Buttons mitte">Mitte</button>
-        <button class="pad-pos-btn" data-pad-pos="bottom" type="button" title="Buttons unten">Unten</button>
-      </div>
+
     </aside>
 
     <!-- Freies Spielfeld in der Mitte -->
@@ -662,6 +661,10 @@
         <button class="menu-btn" id="restartBtn" type="button">
           <span class="ico">↺</span>
           <span>Neustart</span>
+        </button>
+        <button class="menu-btn" id="padMenuBtn" type="button">
+          <span class="ico">🎛️</span>
+          <span>Buttons</span>
         </button>
       </div>
 
@@ -708,6 +711,16 @@
     <button class="primary-btn" id="playAgainBtn" type="button">Nochmal spielen</button>
   </div>
 
+  <div class="overlay" id="padOverlay">
+    <h2>Steuerbuttons Höhe</h2>
+    <p>Wähle die Position, die auf deinem Gerät am bequemsten liegt.</p>
+    <div class="diff-row" role="group" aria-label="Steuerung Höhe">
+      <button class="diff-btn pad-pos-btn" data-pad-pos="top" type="button">Oben</button>
+      <button class="diff-btn pad-pos-btn selected" data-pad-pos="mid" type="button">Mitte</button>
+      <button class="diff-btn pad-pos-btn" data-pad-pos="bottom" type="button">Unten</button>
+    </div>
+    <button class="primary-btn" id="closePadBtn" type="button">Fertig</button>
+  </div>
   <div class="overlay" id="loseOverlay">
     <h2>Oh nein – Tee-Pause!</h2>
     <p id="loseDetails">Alle 3 Herzen sind verbraucht. Versuch es gleich noch einmal!</p>
@@ -1410,8 +1423,8 @@
         const carriedSnapshot = level.items.map(it => it.status);
         level.items.forEach((it, idx) => {
           if (it.status === 'carried' && !keepCarried && droppedCount < dropCap) {
-            const wasCarriedAtCp = checkpoint && checkpoint.lit && checkpoint.itemStatuses && checkpoint.itemStatuses[idx] === 'carried';
-            if (wasCarriedAtCp) return;
+            const snap = checkpoint && checkpoint.lit && checkpoint.itemStatuses && checkpoint.itemStatuses[idx];
+            if (snap === 'delivered' || snap === 'carried') return;
             droppedCount++;
             it.status = 'respawning';
             it.respawnTimer = 2.2 + idx * 0.2;
@@ -1637,7 +1650,11 @@
           r.dataset.padPos = pos;
           r.style.removeProperty('--pad-y');
         });
-        posBtns.forEach(b => b.classList.toggle('active', b.dataset.padPos === pos));
+        posBtns.forEach(b => {
+        const match = b.dataset.padPos === pos;
+        b.classList.toggle('active', match);
+        b.classList.toggle('selected', match);
+      });
         try { localStorage.setItem('wichtel_pad_pos', pos); } catch (e) {}
       }
       posBtns.forEach(b => b.addEventListener('click', () => applyPadPos(b.dataset.padPos)));
@@ -1645,6 +1662,17 @@
         const savedPos = localStorage.getItem('wichtel_pad_pos');
         if (savedPos && ['top', 'mid', 'bottom'].includes(savedPos)) applyPadPos(savedPos);
       } catch (e) {}
+
+      
+      const padOverlay = document.getElementById('padOverlay');
+      const padMenuBtn = document.getElementById('padMenuBtn');
+      const closePadBtn = document.getElementById('closePadBtn');
+      if (padMenuBtn && padOverlay) {
+        padMenuBtn.addEventListener('click', () => padOverlay.classList.add('show'));
+      }
+      if (closePadBtn && padOverlay) {
+        closePadBtn.addEventListener('click', () => padOverlay.classList.remove('show'));
+      }
 
             syncRunLockUI();
           loadLevel(0);
@@ -2006,13 +2034,14 @@
           const cbox = { x: cp.x - 18, y: cp.y - 24, w: 36, h: 52 };
           if (hit(player, cbox)) {
             cp.lit = true;
-            // Alles, was bis zur Laterne schon eingesammelt oder am Baum abgelegt wurde, sichern
+            // Bereits eingesammelte oder vor der Laterne liegende Items beim Checkpoint dauerhaft sichern
             level.items.forEach(it => {
-              if (it.status === 'world' && it.x < cp.x - 24) {
+              if (it.status === 'carried' || (it.status === 'world' && it.x < cp.x - 24)) {
                 it.status = 'delivered';
               }
             });
             checkpoint = {
+              lit: true,
               x: cp.x - player.w / 2,
               y: cp.y - 10,
               itemStatuses: level.items.map(it => it.status)
