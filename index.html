@@ -32,7 +32,7 @@
     /* Handheld-Layout: links Steuerleiste, Mitte freies Spielfeld, rechts Aktions-/Menüleiste */
     .shell {
       display: grid;
-      grid-template-columns: calc(136px + env(safe-area-inset-left)) minmax(0, 1fr) calc(116px + env(safe-area-inset-right));
+      grid-template-columns: calc(156px + env(safe-area-inset-left)) minmax(0, 1fr) calc(132px + env(safe-area-inset-right));
       width: 100vw;
       height: 100dvh;
       background: var(--bg);
@@ -58,11 +58,11 @@
       border-left: 1px solid var(--border);
     }
 
-    /* Steuer-Buttons mit garantiertem Mindestabstand zu den HUD-Icons/Menü */
+    /* Steuer-Buttons etwas höher und näher zusammen */
     .controls-zone {
       margin-top: auto;
-      margin-bottom: clamp(22px, 14vh, 72px);
-      padding-top: 14px;
+      margin-bottom: clamp(46px, 21vh, 104px);
+      padding-top: 10px;
       width: 100%;
       display: flex;
       align-items: center;
@@ -217,7 +217,7 @@
     /* Tactile Gamepad-Buttons mit zentrierten SVG-Pfeilen */
     .dpad {
       display: flex;
-      gap: 9px;
+      gap: 4px;
       align-items: center;
       justify-content: center;
       width: 100%;
@@ -229,9 +229,9 @@
       width: 100%;
     }
     .tbtn {
-      width: 52px;
-      height: 52px;
-      border-radius: 16px;
+      width: 60px;
+      height: 60px;
+      border-radius: 17px;
       background: linear-gradient(180deg, #274a41 0%, #1a332d 100%);
       border: 1.5px solid rgba(255, 255, 255, 0.24);
       border-bottom: 4px solid #0e1e1a;
@@ -260,8 +260,8 @@
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.2);
     }
     .tbtn.jump {
-      width: 72px;
-      height: 72px;
+      width: 82px;
+      height: 82px;
       border-radius: 50%;
       background: linear-gradient(180deg, #e04f4f 0%, #b42d2f 100%);
       border: 2px solid rgba(255, 224, 214, 0.48);
@@ -283,9 +283,9 @@
 
     @media (max-height: 430px) {
       .rail { gap: 10px; padding-top: 6px; padding-bottom: 8px; }
-      .controls-zone { margin-bottom: 8px; padding-top: 8px; }
-      .tbtn { width: 46px; height: 46px; border-radius: 14px; }
-      .tbtn.jump { width: 62px; height: 62px; }
+      .controls-zone { margin-bottom: clamp(22px, 8vh, 38px); padding-top: 6px; }
+      .tbtn { width: 54px; height: 54px; border-radius: 15px; }
+      .tbtn.jump { width: 72px; height: 72px; }
       .slot { width: 23px; height: 23px; }
       .slot svg { width: 14px; height: 14px; }
       .menu-btn { padding: 4px; font-size: 10px; }
