@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0c1714" />
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" href="./icon-192.png" />
-  <title>Wichtel-Sprung – PWA v22</title>
+  <title>Wichtel-Sprung – PWA v23</title>
   <style>
     :root {
       --bg: #0c1714;
@@ -1567,6 +1567,7 @@
           stageTransition.classList.remove('show');
           winOverlay.classList.remove('show');
           loseOverlay.classList.remove('show');
+          syncRunLockUI();
           loadLevel(0);
         } else {
           loadLevel(currentLevelIdx);
@@ -1575,6 +1576,10 @@
 
       document.querySelectorAll('.diff-btn').forEach(btn => {
         btn.addEventListener('click', () => {
+          if (gameStarted && !won && !lost) {
+            showToast('Schwierigkeit nur vor dem Start änderbar.');
+            return;
+          }
           document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('selected'));
           btn.classList.add('selected');
           currentDiff = btn.dataset.diff;
@@ -1592,11 +1597,29 @@
       });
       document.getElementById('startGameBtn').addEventListener('click', () => {
         gameStarted = true;
+        syncRunLockUI();
         startOverlay.classList.remove('show');
         showLevelBanner();
       });
-      document.getElementById('charBtn').addEventListener('click', () => {
+      const charBtn = document.getElementById('charBtn');
+      function syncRunLockUI() {
+        const locked = gameStarted && !won && !lost;
+        charBtn.disabled = locked;
+        charBtn.style.opacity = locked ? '0.45' : '1';
+        charBtn.style.pointerEvents = locked ? 'none' : 'auto';
+        document.querySelectorAll('.diff-btn').forEach(btn => {
+          btn.disabled = locked;
+          btn.style.opacity = locked ? '0.55' : '1';
+          btn.style.cursor = locked ? 'not-allowed' : 'pointer';
+        });
+      }
+      charBtn.addEventListener('click', () => {
+        if (gameStarted && !won && !lost) {
+          showToast('Wichtel-Wechsel nur am Start oder nach dem Lauf.');
+          return;
+        }
         gameStarted = false;
+        syncRunLockUI();
         startOverlay.classList.add('show');
       });
       document.getElementById('restartBtn').addEventListener('click', () => resetRun(true));
@@ -1704,6 +1727,7 @@
                 winDetails.textContent = deaths === 0
                   ? 'Perfekter Lauf durch alle 3 Level mit allen 3 Herzen!'
                   : `Geschafft mit ${lives} übrigen ${lives === 1 ? 'Herz' : 'Herzen'}.`;
+                syncRunLockUI();
                 winOverlay.classList.add('show');
               } else if (currentLevelIdx + 1 < LEVELS.length) {
                 startLevelTransition(currentLevelIdx + 1);
@@ -1724,6 +1748,7 @@
             teaHitState = null;
             if (lives <= 0) {
               lost = true;
+              syncRunLockUI();
               loseOverlay.classList.add('show');
               return;
             }
@@ -1792,7 +1817,7 @@
         }
 
         if (!DIFFICULTIES[currentDiff].disableMovers) {
-          if (!DIFFICULTIES[currentDiff].disableMovers) for (const m of (level.movers || [])) {
+          if (!DIFFICULTIES[currentDiff].disableMovers) { for (const m of (level.movers || [])) {
             m.x += m.dir * (m.speed * DIFFICULTIES[currentDiff].moverSpeedMult) * dt;
             if (m.x <= m.minX) { m.x = m.minX; m.dir = 1; }
             if (m.x + m.w >= m.maxX) { m.x = m.maxX - m.w; m.dir = -1; }
@@ -2877,7 +2902,7 @@
             ctx.fill();
           }
           ctx.restore();
-        }
+        } }
 
         const tr = level.tree;
         if (treePulse > 0) {
@@ -2957,27 +2982,45 @@
           }
         }
 
-        // Checkpoint-Laterne
+        // Checkpoint-Laterne (deutlich sichtbar mit Dach, Sockel & Lichtschein)
         for (const cp of levelCheckpoints) {
           ctx.save();
+          ctx.fillStyle = '#3b2416';
+          ctx.fillRect(cp.x - 7, cp.y + 42, 14, 5);
           ctx.fillStyle = '#5a3a22';
-          ctx.fillRect(cp.x - 3, cp.y, 6, 46);
-          ctx.fillStyle = cp.lit ? '#ffd166' : '#475569';
+          ctx.fillRect(cp.x - 3, cp.y, 6, 44);
+          ctx.fillStyle = '#2b1912';
           ctx.beginPath();
-          ctx.roundRect(cp.x - 10, cp.y - 16, 20, 22, 6);
+          ctx.moveTo(cp.x - 14, cp.y - 15);
+          ctx.lineTo(cp.x, cp.y - 24);
+          ctx.lineTo(cp.x + 14, cp.y - 15);
+          ctx.closePath();
           ctx.fill();
+          ctx.fillStyle = cp.lit ? '#ffd166' : '#64748b';
+          ctx.strokeStyle = cp.lit ? '#fff3c4' : '#334155';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.roundRect(cp.x - 10, cp.y - 15, 20, 21, 5);
+          ctx.fill();
+          ctx.stroke();
           if (cp.lit) {
-            const lg = ctx.createRadialGradient(cp.x, cp.y - 5, 4, cp.x, cp.y - 5, 38);
-            lg.addColorStop(0, 'rgba(255, 220, 120, 0.55)');
+            const lg = ctx.createRadialGradient(cp.x, cp.y - 4, 4, cp.x, cp.y - 4, 44);
+            lg.addColorStop(0, 'rgba(255, 220, 120, 0.62)');
             lg.addColorStop(1, 'rgba(255, 220, 120, 0)');
             ctx.fillStyle = lg;
             ctx.beginPath();
-            ctx.arc(cp.x, cp.y - 5, 38, 0, Math.PI * 2);
+            ctx.arc(cp.x, cp.y - 4, 44, 0, Math.PI * 2);
             ctx.fill();
             ctx.fillStyle = '#0c1714';
             ctx.font = 'bold 10px system-ui';
             ctx.textAlign = 'center';
-            ctx.fillText('✓', cp.x, cp.y - 2);
+            ctx.fillText('✓', cp.x, cp.y - 1);
+          } else {
+            const pulse = 0.55 + Math.sin(performance.now() * 0.005) * 0.35;
+            ctx.fillStyle = `rgba(255, 225, 150, ${pulse})`;
+            ctx.beginPath();
+            ctx.arc(cp.x, cp.y - 4, 3.2, 0, Math.PI * 2);
+            ctx.fill();
           }
           ctx.restore();
         }
@@ -3067,6 +3110,7 @@
         draw();
         requestAnimationFrame(loop);
       }
+      syncRunLockUI();
       updateHUD();
       requestAnimationFrame(loop);
     })();
