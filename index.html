@@ -6,13 +6,15 @@
   <meta name="theme-color" content="#0c1714" />
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" href="./icon-192.png" />
-  <title>Wichtel-Sprung – PWA v8</title>
+  <title>Wichtel-Sprung – PWA v9</title>
   <style>
     :root {
       --bg: #0c1714;
-      --panel: rgba(21, 38, 34, 0.8);
+      --rail-bg: #10201c;
+      --panel: rgba(25, 46, 40, 0.9);
       --accent: #f4c95d;
       --text: #f5efe6;
+      --border: rgba(255, 255, 255, 0.12);
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
     html, body {
@@ -26,112 +28,251 @@
       overflow: hidden;
       touch-action: none;
     }
-    .wrap {
-      position: relative;
+
+    /* Handheld-Layout: links Steuerleiste, Mitte freies Spielfeld, rechts Aktions-/Menüleiste */
+    .shell {
+      display: grid;
+      grid-template-columns: calc(136px + env(safe-area-inset-left)) minmax(0, 1fr) calc(116px + env(safe-area-inset-right));
       width: 100vw;
       height: 100dvh;
       background: var(--bg);
     }
-    .canvas-box {
-      position: relative;
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background: #10201c;
-    }
-    canvas {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
-    .hud {
-      position: fixed;
-      top: max(10px, env(safe-area-inset-top));
-      left: max(16px, env(safe-area-inset-left));
-      right: max(16px, env(safe-area-inset-right));
-      z-index: 10;
+
+    .rail {
+      background: var(--rail-bg);
       display: flex;
+      flex-direction: column;
       justify-content: space-between;
       align-items: center;
-      gap: 10px;
-      font-size: 13px;
-      font-weight: 600;
-      padding: 6px 12px;
-      background: var(--panel);
-      backdrop-filter: blur(6px);
-      border-radius: 10px;
-      border: 1px solid rgba(255,255,255,0.12);
-      pointer-events: auto;
+      padding: max(12px, env(safe-area-inset-top)) 10px max(16px, env(safe-area-inset-bottom)) 10px;
+      z-index: 10;
     }
-    .hud-actions {
+    .rail-left {
+      padding-left: max(10px, env(safe-area-inset-left));
+      border-right: 1px solid var(--border);
+    }
+    .rail-right {
+      padding-right: max(10px, env(safe-area-inset-right));
+      border-left: 1px solid var(--border);
+    }
+
+    /* Linke Item-Anzeige als Icons */
+    .items-panel {
+      width: 100%;
       display: flex;
-      gap: 8px;
+      flex-direction: column;
       align-items: center;
+      gap: 8px;
     }
-    .hud button {
-      background: #25443d;
-      color: var(--text);
-      border: 1px solid rgba(255,255,255,0.2);
-      border-radius: 6px;
-      padding: 5px 11px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
+    .items-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      opacity: 0.72;
     }
-    .touch-controls {
-      position: fixed;
-      inset: 0;
-      z-index: 9;
-      pointer-events: none;
+    .item-slots {
+      display: grid;
+      grid-template-columns: repeat(3, 30px);
+      gap: 6px;
+      justify-content: center;
     }
-    .dpad {
-      position: fixed;
-      left: max(46px, calc(env(safe-area-inset-left) + 32px));
-      bottom: max(28px, calc(env(safe-area-inset-bottom) + 18px));
+    .slot {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1.5px solid rgba(255, 255, 255, 0.14);
       display: flex;
-      gap: 18px;
-      pointer-events: auto;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+    .slot.carried {
+      background: rgba(244, 201, 93, 0.18);
+      border-color: var(--accent);
+      transform: scale(1.06);
+    }
+    .slot.delivered {
+      background: rgba(45, 130, 87, 0.35);
+      border-color: #6fe39c;
+    }
+    .slot svg {
+      width: 18px;
+      height: 18px;
+      opacity: 0.22;
+      filter: grayscale(1);
+    }
+    .slot.carried svg,
+    .slot.delivered svg {
+      opacity: 1;
+      filter: none;
+    }
+    .slot.delivered::after {
+      content: "✓";
+      position: absolute;
+      right: -3px;
+      bottom: -4px;
+      font-size: 10px;
+      font-weight: 900;
+      color: #0c1714;
+      background: #6fe39c;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .items-sub {
+      font-size: 11px;
+      opacity: 0.78;
+      text-align: center;
+      line-height: 1.25;
+    }
+
+    /* Rechte Menü-Buttons */
+    .menu-stack {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .menu-btn {
+      width: 100%;
+      background: #1f3b34;
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 10px;
+      padding: 9px 6px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      transition: background 0.12s ease, transform 0.12s ease;
+    }
+    .menu-btn:active {
+      background: #2b5046;
+      transform: scale(0.96);
+    }
+    .menu-btn span.ico {
+      font-size: 15px;
+      line-height: 1;
+    }
+
+    /* Touch-Steuerung in den Seitenspalten */
+    .dpad {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
     }
     .action {
-      position: fixed;
-      right: max(46px, calc(env(safe-area-inset-right) + 32px));
-      bottom: max(26px, calc(env(safe-area-inset-bottom) + 16px));
       display: flex;
-      pointer-events: auto;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
     }
     .tbtn {
-      width: 68px;
-      height: 68px;
+      width: 56px;
+      height: 56px;
       border-radius: 50%;
-      background: rgba(15, 29, 26, 0.52);
-      backdrop-filter: blur(4px);
-      border: 2px solid rgba(255, 255, 255, 0.3);
+      background: rgba(255, 255, 255, 0.08);
+      border: 2px solid rgba(255, 255, 255, 0.28);
       color: #fff;
-      font-size: 24px;
+      font-size: 22px;
       font-weight: bold;
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
       touch-action: none;
-      box-shadow: 0 4px 16px rgba(0,0,0,0.35);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
     }
     .tbtn.active, .tbtn:active {
-      background: rgba(244, 201, 93, 0.42);
+      background: rgba(244, 201, 93, 0.4);
       border-color: var(--accent);
-      transform: scale(0.95);
+      transform: scale(0.94);
     }
     .tbtn.jump {
-      width: 80px;
-      height: 80px;
-      background: rgba(214, 54, 56, 0.46);
-      border-color: rgba(255, 210, 200, 0.58);
+      width: 78px;
+      height: 78px;
+      background: rgba(214, 54, 56, 0.52);
+      border-color: rgba(255, 210, 200, 0.62);
       font-size: 28px;
     }
 
+    /* Spielfeld-Mitte */
+    .stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #10201c;
+    }
+    canvas#game {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Toast-Hinweis im Spielfeld */
+    .toast {
+      position: absolute;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      z-index: 15;
+      background: rgba(158, 56, 36, 0.94);
+      border: 1px solid rgba(255, 225, 205, 0.45);
+      color: #fff6e5;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+      white-space: nowrap;
+      max-width: 92%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Kurzer Level-Einblender */
+    .level-banner {
+      position: absolute;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 12;
+      background: rgba(16, 32, 28, 0.72);
+      border: 1px solid rgba(244, 201, 93, 0.35);
+      color: var(--accent);
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.4s ease;
+      white-space: nowrap;
+    }
+    .level-banner.show { opacity: 1; }
+
+    /* Overlays */
     .overlay {
       position: fixed;
       inset: 0;
@@ -140,24 +281,24 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      background: rgba(10, 20, 18, 0.86);
-      gap: 16px;
+      background: rgba(10, 20, 18, 0.88);
+      gap: 14px;
       text-align: center;
-      padding: 20px;
+      padding: 18px;
       backdrop-filter: blur(4px);
     }
     .overlay.show { display: flex; }
-    .overlay h2 { margin: 0; color: var(--accent); font-size: 26px; }
-    .overlay p { margin: 0; color: var(--text); opacity: 0.9; font-size: 14px; }
+    .overlay h2 { margin: 0; color: var(--accent); font-size: 24px; }
+    .overlay p { margin: 0; color: var(--text); opacity: 0.9; font-size: 13px; }
     .char-grid {
       display: flex;
-      gap: 16px;
+      gap: 14px;
       flex-wrap: wrap;
       justify-content: center;
     }
     .char-card {
-      width: 176px;
-      padding: 14px 12px;
+      width: 168px;
+      padding: 12px;
       border-radius: 14px;
       background: rgba(28, 52, 46, 0.85);
       border: 2px solid rgba(255, 255, 255, 0.16);
@@ -166,7 +307,7 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       transition: transform 0.14s ease, border-color 0.14s ease;
     }
     .char-card:hover, .char-card.selected {
@@ -176,47 +317,24 @@
     }
     .char-card canvas {
       position: static;
-      width: 96px;
-      height: 96px;
+      width: 88px;
+      height: 88px;
       object-fit: contain;
     }
-    .char-title { font-weight: 700; font-size: 15px; }
-    .char-sub { font-size: 12px; opacity: 0.78; }
+    .char-title { font-weight: 700; font-size: 14px; }
+    .char-sub { font-size: 11px; opacity: 0.78; }
     .primary-btn {
       background: #d63638;
       color: #fff;
       border: none;
-      padding: 11px 24px;
+      padding: 10px 24px;
       border-radius: 9px;
-      font-size: 16px;
+      font-size: 15px;
       font-weight: 700;
       cursor: pointer;
     }
 
-    .toast {
-      position: fixed;
-      top: 64px;
-      left: 50%;
-      transform: translateX(-50%) translateY(-10px);
-      z-index: 15;
-      background: rgba(158, 56, 36, 0.92);
-      border: 1px solid rgba(255, 225, 205, 0.45);
-      color: #fff6e5;
-      padding: 8px 16px;
-      border-radius: 999px;
-      font-size: 13px;
-      font-weight: 700;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.2s ease, transform 0.2s ease;
-      box-shadow: 0 8px 24px rgba(0,0,0,0.4);
-      white-space: nowrap;
-    }
-    .toast.show {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0);
-    }
-
+    /* Hochformat-Blocker */
     .rotate-guard {
       display: none;
       position: fixed;
@@ -241,7 +359,7 @@
     }
     @media (orientation: portrait) {
       .rotate-guard { display: flex; }
-      .wrap, .hud, .touch-controls, .overlay, .toast { display: none !important; }
+      .shell, .overlay { display: none !important; }
     }
   </style>
 </head>
@@ -252,69 +370,84 @@
     <p>Wichtel-Sprung ist für das <strong>Querformat (Landscape)</strong> gemacht, damit Spielfeld und Steuerung entspannt passen.</p>
   </div>
 
-  <div class="wrap">
-    <div class="canvas-box">
-      <canvas id="game"></canvas>
-
-      <div class="hud">
-        <div>Level 1: <strong>Langes Regalbrett</strong></div>
-        <div id="statusText">Im Sack: 0 | Am Baum: 0 / 5</div>
-        <div class="hud-actions">
-          <button id="charBtn" type="button">Wichtel</button>
-          <button id="restartBtn" type="button">Neustart</button>
-        </div>
+  <div class="shell">
+    <!-- Linke Griffzone: Item-Icons + Steuerkreuz -->
+    <aside class="rail rail-left" aria-label="Status und Steuerung">
+      <div class="items-panel">
+        <div class="items-label">Gesammelt</div>
+        <div class="item-slots" id="itemSlots"></div>
+        <div class="items-sub" id="itemsSummary">0 am Baum</div>
       </div>
 
-      <div class="toast" id="teaToast">Uups – nasser Tee! Ungesicherte Sachen fallen raus …</div>
-
-      <div class="overlay show" id="startOverlay">
-        <h2>Wer soll heute springen?</h2>
-        <p>Beide ohne Bart, mit freundlichem Gesicht – und mit Geschenkesack auf dem Rücken.</p>
-        <div class="char-grid">
-          <button class="char-card selected" data-variant="girl" type="button">
-            <canvas id="previewGirl" width="96" height="96"></canvas>
-            <span class="char-title">Wichtel-Mädchen</span>
-            <span class="char-sub">Zöpfe, Schleife &amp; Schal</span>
-          </button>
-          <button class="char-card" data-variant="boy" type="button">
-            <canvas id="previewBoy" width="96" height="96"></canvas>
-            <span class="char-title">Wichtel-Junge</span>
-            <span class="char-sub">Zipfelmütze &amp; Wollschal</span>
-          </button>
-        </div>
-        <button class="primary-btn" id="startGameBtn" type="button">Los geht’s</button>
-      </div>
-
-      <div class="overlay" id="winOverlay">
-        <h2>Alle Geschenke am Baum!</h2>
-        <p id="winDetails">Der Wichtel hat es geschafft.</p>
-        <button class="primary-btn" id="playAgainBtn" type="button">Nochmal spielen</button>
-      </div>
-    </div>
-
-    <div class="touch-controls">
       <div class="dpad">
         <button class="tbtn" data-key="left" type="button" aria-label="Links">◀</button>
         <button class="tbtn" data-key="right" type="button" aria-label="Rechts">▶</button>
       </div>
+    </aside>
+
+    <!-- Freies Spielfeld in der Mitte -->
+    <main class="stage">
+      <canvas id="game"></canvas>
+      <div class="level-banner" id="levelBanner">Level 1: Langes Regalbrett</div>
+      <div class="toast" id="teaToast">Uups – nasser Tee! Ungesicherte Sachen fallen raus …</div>
+    </main>
+
+    <!-- Rechte Griffzone: Menü + Sprungtaste -->
+    <aside class="rail rail-right" aria-label="Menü und Sprung">
+      <div class="menu-stack">
+        <button class="menu-btn" id="charBtn" type="button">
+          <span class="ico">🧝</span>
+          <span>Wichtel</span>
+        </button>
+        <button class="menu-btn" id="restartBtn" type="button">
+          <span class="ico">↺</span>
+          <span>Neustart</span>
+        </button>
+      </div>
+
       <div class="action">
         <button class="tbtn jump" data-key="jump" type="button" aria-label="Springen">▲</button>
       </div>
+    </aside>
+  </div>
+
+  <div class="overlay show" id="startOverlay">
+    <h2>Wer soll heute springen?</h2>
+    <p>Level 1: <strong>Langes Regalbrett</strong> – beide ohne Bart, mit freundlichem Gesicht und Geschenkesack.</p>
+    <div class="char-grid">
+      <button class="char-card selected" data-variant="girl" type="button">
+        <canvas id="previewGirl" width="88" height="88"></canvas>
+        <span class="char-title">Wichtel-Mädchen</span>
+        <span class="char-sub">Zöpfe, Schleife &amp; Schal</span>
+      </button>
+      <button class="char-card" data-variant="boy" type="button">
+        <canvas id="previewBoy" width="88" height="88"></canvas>
+        <span class="char-title">Wichtel-Junge</span>
+        <span class="char-sub">Zipfelmütze &amp; Wollschal</span>
+      </button>
     </div>
+    <button class="primary-btn" id="startGameBtn" type="button">Los geht’s</button>
+  </div>
+
+  <div class="overlay" id="winOverlay">
+    <h2>Alle Geschenke am Baum!</h2>
+    <p id="winDetails">Der Wichtel hat es geschafft.</p>
+    <button class="primary-btn" id="playAgainBtn" type="button">Nochmal spielen</button>
   </div>
 
   <script>
     (() => {
       const canvas = document.getElementById('game');
       const ctx = canvas.getContext('2d');
-      const statusText = document.getElementById('statusText');
+      const itemSlotsEl = document.getElementById('itemSlots');
+      const itemsSummaryEl = document.getElementById('itemsSummary');
       const startOverlay = document.getElementById('startOverlay');
       const winOverlay = document.getElementById('winOverlay');
       const winDetails = document.getElementById('winDetails');
       const teaToast = document.getElementById('teaToast');
+      const levelBanner = document.getElementById('levelBanner');
 
       const TILE = 48;
-      const VIEW_W = 16 * TILE;
       const WORLD_W = 28 * TILE;
       const WORLD_H = 9 * TILE;
 
@@ -323,7 +456,7 @@
         const rect = canvas.getBoundingClientRect();
         const aspect = rect.height > 0 ? rect.width / rect.height : (16 / 9);
         const logicH = WORLD_H;
-        const logicW = Math.max(VIEW_W, Math.round(logicH * aspect));
+        const logicW = Math.max(8 * TILE, Math.round(logicH * aspect));
         canvas.width = Math.round(logicW * dpr);
         canvas.height = Math.round(logicH * dpr);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -401,7 +534,6 @@
         ]
       };
 
-      // Zielplätze getrennt: Kugeln hängen am Baum, Geschenke liegen darunter
       const BAUBLE_SPOTS = [
         { dx: 34, dy: 28 },
         { dx: 22, dy: 52 },
@@ -416,10 +548,9 @@
         const sameKind = deliveredList.filter(x => x.kind === it.kind);
         const idx = sameKind.indexOf(it);
         const listIdx = idx >= 0 ? idx : sameKind.length;
-        if (it.kind === 'bauble') {
-          return BAUBLE_SPOTS[listIdx % BAUBLE_SPOTS.length];
-        }
-        return GIFT_SPOTS[listIdx % GIFT_SPOTS.length];
+        return it.kind === 'bauble'
+          ? BAUBLE_SPOTS[listIdx % BAUBLE_SPOTS.length]
+          : GIFT_SPOTS[listIdx % GIFT_SPOTS.length];
       }
 
       let selectedVariant = 'girl';
@@ -447,6 +578,7 @@
       let teaHitState = null;
       let treeAnimState = null;
       let toastTimeout = null;
+      let bannerTimeout = null;
 
       let cameraX = 0;
       let won = false;
@@ -464,6 +596,12 @@
         speed: 14 + Math.random() * 22,
         drift: Math.random() * Math.PI * 2
       }));
+
+      function showLevelBanner() {
+        levelBanner.classList.add('show');
+        clearTimeout(bannerTimeout);
+        bannerTimeout = setTimeout(() => levelBanner.classList.remove('show'), 2400);
+      }
 
       function showToast(msg) {
         teaToast.textContent = msg;
@@ -519,9 +657,30 @@
         return { carried, delivered };
       }
 
+      function itemIconSvg(it) {
+        if (it.kind === 'bauble') {
+          return `<svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="9" y="2" width="6" height="4" rx="1" fill="#f4c95d"/>
+            <circle cx="12" cy="14" r="8" fill="${it.color}"/>
+            <circle cx="9.2" cy="11.2" r="2.2" fill="rgba(255,255,255,0.55)"/>
+          </svg>`;
+        }
+        return `<svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="3" y="5" width="18" height="16" rx="2.5" fill="${it.color}"/>
+          <rect x="10.2" y="5" width="3.6" height="16" fill="#d63638"/>
+          <rect x="3" y="11.2" width="18" height="3.6" fill="#d63638"/>
+        </svg>`;
+      }
+
       function updateHUD() {
         const c = getCounts();
-        statusText.textContent = `Im Sack: ${c.carried} | Am Baum: ${c.delivered} / ${level.items.length}`;
+        itemSlotsEl.innerHTML = level.items.map(it => {
+          const cls = it.status === 'carried' ? 'carried' : (it.status === 'delivered' ? 'delivered' : '');
+          return `<div class="slot ${cls}">${itemIconSvg(it)}</div>`;
+        }).join('');
+        itemsSummaryEl.textContent = c.carried > 0
+          ? `${c.carried} im Sack · ${c.delivered}/${level.items.length}`
+          : `${c.delivered} / ${level.items.length} am Baum`;
       }
 
       function applyPlayerPhysics(dt, allowInput = true) {
@@ -567,7 +726,6 @@
             });
           }
         } else {
-          // Während der Abschluss-Animation sanft auslaufen und sicher landen
           player.vx *= Math.pow(0.01, dt);
           if (Math.abs(player.vx) < 4) player.vx = 0;
         }
@@ -665,20 +823,16 @@
 
         showToast(
           dropped.length > 0
-            ? `Nasser Tee! ${dropped.length} Sache${dropped.length === 1 ? '' : 'n'} aus dem Sack gepurzelt.`
+            ? `Nasser Tee! ${dropped.length} Sache${dropped.length === 1 ? '' : 'n'} rausgepurzelt.`
             : 'Nasser Tee! Kurze Pause zum Trocknen …'
         );
 
-        teaHitState = {
-          timer: 0,
-          duration: 1.05,
-          dropped
-        };
+        teaHitState = { timer: 0, duration: 1.05, dropped };
+        updateHUD();
       }
 
       function startTreeFinishAnimation(itemsToAnimate) {
         if (treeAnimState) return;
-        // Für die Zielplatz-Berechnung erst alle bereits abgegebenen + die neuen berücksichtigen
         const already = level.items.filter(it => it.status === 'delivered');
         const combined = [...already, ...itemsToAnimate];
 
@@ -712,6 +866,7 @@
           treeAnimState = null;
           winOverlay.classList.remove('show');
           particles.length = 0;
+          if (gameStarted) showLevelBanner();
         }
         player.x = level.spawn.x;
         player.y = level.spawn.y;
@@ -737,6 +892,7 @@
       document.getElementById('startGameBtn').addEventListener('click', () => {
         gameStarted = true;
         startOverlay.classList.remove('show');
+        showLevelBanner();
       });
       document.getElementById('charBtn').addEventListener('click', () => {
         gameStarted = false;
@@ -773,7 +929,6 @@
 
         if (!gameStarted) return;
 
-        // Baum-Abschluss-Animation: Wichtel fällt sauber zu Boden und bleibt nicht in der Luft hängen
         if (treeAnimState) {
           applyPlayerPhysics(dt, false);
           treeAnimState.timer += dt;
@@ -970,7 +1125,6 @@
         ctx.restore();
       }
 
-      // Überarbeitete, deutlich charmantere Wichtel-Illustration (ohne Bart, klare Proportionen, große Augen, Schal & Schatten)
       function drawCharacterFigure(targetCtx, variant, opts = {}) {
         const {
           facing = 1,
@@ -995,11 +1149,8 @@
         targetCtx.scale(facing * scaleX, scaleY);
         if (wobble) targetCtx.rotate(wobble);
 
-        if (showSack) {
-          drawSack(carried, bob, player.sackPop);
-        }
+        if (showSack) drawSack(carried, bob, player.sackPop);
 
-        // Stiefel mit heller Sohle
         targetCtx.fillStyle = '#3b2416';
         targetCtx.beginPath();
         targetCtx.roundRect(-10 + step, -7, 9, 7, 3);
@@ -1009,13 +1160,11 @@
         targetCtx.fillRect(-9 + step, -2, 7, 2);
         targetCtx.fillRect(2 - step, -2, 7, 2);
 
-        // Hinterer Arm
         targetCtx.fillStyle = coatDark;
         targetCtx.beginPath();
         targetCtx.ellipse(-10, -17 - bob, 4, 6.5, 0.35, 0, Math.PI * 2);
         targetCtx.fill();
 
-        // Körper / Wintermantel (Glockenform für Mädchen, klassische Tunika für Junge)
         const cg = targetCtx.createLinearGradient(-12, -24, 12, -4);
         cg.addColorStop(0, coatMain);
         cg.addColorStop(1, coatDark);
@@ -1035,13 +1184,11 @@
         targetCtx.lineWidth = 1.2;
         targetCtx.stroke();
 
-        // Pelz-Saum unten am Mantel
         targetCtx.fillStyle = '#fff5e4';
         targetCtx.beginPath();
         targetCtx.roundRect(isGirl ? -14.5 : -11.5, -8.5 - bob, isGirl ? 29 : 23, 4.2, 2);
         targetCtx.fill();
 
-        // Schal um den Hals
         targetCtx.fillStyle = '#f4c95d';
         targetCtx.beginPath();
         targetCtx.roundRect(-9.5, -26 - bob, 19, 5, 2.5);
@@ -1051,7 +1198,6 @@
         targetCtx.roundRect(2, -22 - bob, 4.5, 9, 2);
         targetCtx.fill();
 
-        // Vorderer Arm + Handschuh
         targetCtx.fillStyle = coatMain;
         targetCtx.beginPath();
         targetCtx.ellipse(9.5, -17 - bob, 4, 6.2, -0.35, 0, Math.PI * 2);
@@ -1061,7 +1207,6 @@
         targetCtx.arc(11.5, -13 - bob, 3, 0, Math.PI * 2);
         targetCtx.fill();
 
-        // Kopf (größer & kindlicher für ein freundliches Gesicht)
         const headY = -33 - bob;
         const hg = targetCtx.createRadialGradient(2, headY - 2, 2, 0, headY, 12.5);
         hg.addColorStop(0, '#ffe0c4');
@@ -1071,16 +1216,13 @@
         targetCtx.arc(0, headY, 11.5, 0, Math.PI * 2);
         targetCtx.fill();
 
-        // Ohren
         targetCtx.fillStyle = '#f0b892';
         targetCtx.beginPath();
         targetCtx.arc(-10.5, headY + 1, 2.7, 0, Math.PI * 2);
         targetCtx.fill();
 
-        // Haare
         targetCtx.fillStyle = hairColor;
         if (isGirl) {
-          // Geflochtener Zopf hinten/seitlich
           targetCtx.beginPath();
           targetCtx.ellipse(-11.5, headY + 4, 3.8, 7, 0.25, 0, Math.PI * 2);
           targetCtx.fill();
@@ -1088,19 +1230,16 @@
           targetCtx.beginPath();
           targetCtx.arc(-10, headY - 1.5, 2.8, 0, Math.PI * 2);
           targetCtx.fill();
-          // Pony
           targetCtx.fillStyle = hairColor;
           targetCtx.beginPath();
           targetCtx.arc(1, headY - 7, 10, Math.PI, Math.PI * 2);
           targetCtx.fill();
         } else {
-          // Strubbelhaar-Pony
           targetCtx.beginPath();
           targetCtx.arc(-2, headY - 5, 8.5, Math.PI * 0.9, Math.PI * 1.9);
           targetCtx.fill();
         }
 
-        // Große freundliche Augen mit Glanzpunkten
         targetCtx.fillStyle = '#231610';
         targetCtx.beginPath();
         targetCtx.ellipse(1.8, headY - 0.5, 2, 2.4, 0, 0, Math.PI * 2);
@@ -1112,14 +1251,12 @@
         targetCtx.arc(8.5, headY - 1.4, 0.85, 0, Math.PI * 2);
         targetCtx.fill();
 
-        // Rosa Wangen
         targetCtx.fillStyle = 'rgba(232, 95, 118, 0.48)';
         targetCtx.beginPath();
         targetCtx.ellipse(-1.2, headY + 3.2, 2.8, 1.7, 0, 0, Math.PI * 2);
         targetCtx.ellipse(9.4, headY + 3.2, 2.4, 1.5, 0, 0, Math.PI * 2);
         targetCtx.fill();
 
-        // Stupsnase & Lächeln
         targetCtx.fillStyle = '#e59d78';
         targetCtx.beginPath();
         targetCtx.arc(5.4, headY + 1.8, 1.5, 0, Math.PI * 2);
@@ -1131,7 +1268,6 @@
         targetCtx.arc(4.8, headY + 3.6, 3, 0.15 * Math.PI, 0.85 * Math.PI);
         targetCtx.stroke();
 
-        // Geschwungene Zipfelmütze mit Schattenverlauf
         targetCtx.save();
         targetCtx.translate(0, headY - 6.5);
         targetCtx.rotate(hatAngle);
@@ -1186,18 +1322,18 @@
       function drawPreviews() {
         const gCtx = document.getElementById('previewGirl').getContext('2d');
         const bCtx = document.getElementById('previewBoy').getContext('2d');
-        gCtx.clearRect(0, 0, 96, 96);
-        bCtx.clearRect(0, 0, 96, 96);
+        gCtx.clearRect(0, 0, 88, 88);
+        bCtx.clearRect(0, 0, 88, 88);
 
         gCtx.save();
-        gCtx.translate(50, 86);
-        gCtx.scale(1.38, 1.38);
+        gCtx.translate(46, 78);
+        gCtx.scale(1.26, 1.26);
         drawCharacterFigure(gCtx, 'girl', { showSack: false });
         gCtx.restore();
 
         bCtx.save();
-        bCtx.translate(50, 86);
-        bCtx.scale(1.38, 1.38);
+        bCtx.translate(46, 78);
+        bCtx.scale(1.26, 1.26);
         drawCharacterFigure(bCtx, 'boy', { showSack: false });
         bCtx.restore();
       }
@@ -1449,7 +1585,6 @@
         ctx.arc(tr.x + 34, tr.y + 2, 7, 0, Math.PI * 2);
         ctx.fill();
 
-        // Gelieferte Items getrennt: Kugeln hängen am Baum, Geschenke liegen sauber darunter
         const delivered = level.items.filter(it => it.status === 'delivered');
         delivered.forEach((it) => {
           const sp = getTargetSpotForItem(it, delivered);
