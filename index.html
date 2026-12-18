@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0c1714" />
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" href="./icon-192.png" />
-  <title>Wichtel-Sprung – PWA v9</title>
+  <title>Wichtel-Sprung – PWA v10</title>
   <style>
     :root {
       --bg: #0c1714;
@@ -42,9 +42,9 @@
       background: var(--rail-bg);
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
+      justify-content: flex-start;
       align-items: center;
-      padding: max(12px, env(safe-area-inset-top)) 10px max(16px, env(safe-area-inset-bottom)) 10px;
+      padding: max(12px, env(safe-area-inset-top)) 10px max(12px, env(safe-area-inset-bottom)) 10px;
       z-index: 10;
     }
     .rail-left {
@@ -56,18 +56,28 @@
       border-left: 1px solid var(--border);
     }
 
+    /* Steuer-Buttons auf ca. 1/3 der Screenhöhe von unten positionieren */
+    .controls-zone {
+      margin-top: auto;
+      margin-bottom: clamp(44px, 20vh, 110px);
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
     /* Linke Item-Anzeige als Icons */
     .items-panel {
       width: 100%;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
     }
     .items-label {
-      font-size: 11px;
+      font-size: 10px;
       font-weight: 700;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.05em;
       text-transform: uppercase;
       opacity: 0.72;
     }
@@ -132,6 +142,25 @@
       line-height: 1.25;
     }
 
+    /* Lebensanzeige (Herzen) */
+    .lives-row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      justify-content: center;
+      margin-top: 2px;
+    }
+    .heart {
+      width: 20px;
+      height: 20px;
+      transition: transform 0.18s ease, opacity 0.18s ease, filter 0.18s ease;
+    }
+    .heart.lost {
+      opacity: 0.22;
+      filter: grayscale(1);
+      transform: scale(0.85);
+    }
+
     /* Rechte Menü-Buttons */
     .menu-stack {
       width: 100%;
@@ -145,8 +174,8 @@
       color: var(--text);
       border: 1px solid rgba(255, 255, 255, 0.18);
       border-radius: 10px;
-      padding: 9px 6px;
-      font-size: 12px;
+      padding: 8px 6px;
+      font-size: 11px;
       font-weight: 700;
       cursor: pointer;
       display: flex;
@@ -164,7 +193,7 @@
       line-height: 1;
     }
 
-    /* Touch-Steuerung in den Seitenspalten */
+    /* Tactile Gamepad-Buttons mit zentrierten SVG-Pfeilen */
     .dpad {
       display: flex;
       gap: 10px;
@@ -181,30 +210,54 @@
     .tbtn {
       width: 56px;
       height: 56px;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.08);
-      border: 2px solid rgba(255, 255, 255, 0.28);
-      color: #fff;
-      font-size: 22px;
-      font-weight: bold;
+      border-radius: 18px;
+      background: linear-gradient(180deg, #274a41 0%, #1a332d 100%);
+      border: 1.5px solid rgba(255, 255, 255, 0.24);
+      border-bottom: 4px solid #0e1e1a;
+      color: #f5efe6;
+      padding: 0;
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
       touch-action: none;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      transition: transform 0.08s ease, box-shadow 0.08s ease, border-color 0.08s ease, background 0.08s ease;
+    }
+    .tbtn svg {
+      width: 24px;
+      height: 24px;
+      display: block;
+      pointer-events: none;
     }
     .tbtn.active, .tbtn:active {
-      background: rgba(244, 201, 93, 0.4);
+      transform: translateY(2px) scale(0.96);
+      border-bottom-width: 2px;
       border-color: var(--accent);
-      transform: scale(0.94);
+      background: linear-gradient(180deg, #356054 0%, #224139 100%);
+      color: var(--accent);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.2);
     }
     .tbtn.jump {
       width: 78px;
       height: 78px;
-      background: rgba(214, 54, 56, 0.52);
-      border-color: rgba(255, 210, 200, 0.62);
-      font-size: 28px;
+      border-radius: 50%;
+      background: linear-gradient(180deg, #e04f4f 0%, #b42d2f 100%);
+      border: 2px solid rgba(255, 224, 214, 0.48);
+      border-bottom: 5px solid #6e1819;
+      color: #fff6f0;
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.42), inset 0 2px 0 rgba(255, 255, 255, 0.3);
+    }
+    .tbtn.jump svg {
+      width: 34px;
+      height: 34px;
+    }
+    .tbtn.jump.active, .tbtn.jump:active {
+      transform: translateY(3px) scale(0.95);
+      border-bottom-width: 2px;
+      border-color: #ffe0a8;
+      background: linear-gradient(180deg, #f05f5f 0%, #c83537 100%);
+      color: #fff;
     }
 
     /* Spielfeld-Mitte */
@@ -371,17 +424,28 @@
   </div>
 
   <div class="shell">
-    <!-- Linke Griffzone: Item-Icons + Steuerkreuz -->
+    <!-- Linke Griffzone: Item-Icons + Herzen + Steuerkreuz -->
     <aside class="rail rail-left" aria-label="Status und Steuerung">
       <div class="items-panel">
         <div class="items-label">Gesammelt</div>
         <div class="item-slots" id="itemSlots"></div>
-        <div class="items-sub" id="itemsSummary">0 am Baum</div>
+        <div class="items-sub" id="itemsSummary">0 / 5 am Baum</div>
+        <div class="lives-row" id="livesRow" aria-label="Leben"></div>
       </div>
 
-      <div class="dpad">
-        <button class="tbtn" data-key="left" type="button" aria-label="Links">◀</button>
-        <button class="tbtn" data-key="right" type="button" aria-label="Rechts">▶</button>
+      <div class="controls-zone">
+        <div class="dpad">
+          <button class="tbtn" data-key="left" type="button" aria-label="Links">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="15 18 9 12 15 6"></polyline>
+            </svg>
+          </button>
+          <button class="tbtn" data-key="right" type="button" aria-label="Rechts">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="9 18 15 12 9 6"></polyline>
+            </svg>
+          </button>
+        </div>
       </div>
     </aside>
 
@@ -405,15 +469,22 @@
         </button>
       </div>
 
-      <div class="action">
-        <button class="tbtn jump" data-key="jump" type="button" aria-label="Springen">▲</button>
+      <div class="controls-zone">
+        <div class="action">
+          <button class="tbtn jump" data-key="jump" type="button" aria-label="Springen">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 14 12 8 18 14"></polyline>
+              <line x1="12" y1="8.5" x2="12" y2="18.5"></line>
+            </svg>
+          </button>
+        </div>
       </div>
     </aside>
   </div>
 
   <div class="overlay show" id="startOverlay">
     <h2>Wer soll heute springen?</h2>
-    <p>Level 1: <strong>Langes Regalbrett</strong> – beide ohne Bart, mit freundlichem Gesicht und Geschenkesack.</p>
+    <p>Level 1: <strong>Langes Regalbrett</strong> – bring alle 5 Sachen zum Baum und weiche dem Tee aus (3 Herzen).</p>
     <div class="char-grid">
       <button class="char-card selected" data-variant="girl" type="button">
         <canvas id="previewGirl" width="88" height="88"></canvas>
@@ -435,14 +506,22 @@
     <button class="primary-btn" id="playAgainBtn" type="button">Nochmal spielen</button>
   </div>
 
+  <div class="overlay" id="loseOverlay">
+    <h2>Oh nein – Tee-Pause!</h2>
+    <p>Alle 3 Herzen sind verbraucht. Versuch es gleich noch einmal!</p>
+    <button class="primary-btn" id="retryBtn" type="button">Nochmal versuchen</button>
+  </div>
+
   <script>
     (() => {
       const canvas = document.getElementById('game');
       const ctx = canvas.getContext('2d');
       const itemSlotsEl = document.getElementById('itemSlots');
       const itemsSummaryEl = document.getElementById('itemsSummary');
+      const livesRowEl = document.getElementById('livesRow');
       const startOverlay = document.getElementById('startOverlay');
       const winOverlay = document.getElementById('winOverlay');
+      const loseOverlay = document.getElementById('loseOverlay');
       const winDetails = document.getElementById('winDetails');
       const teaToast = document.getElementById('teaToast');
       const levelBanner = document.getElementById('levelBanner');
@@ -450,6 +529,7 @@
       const TILE = 48;
       const WORLD_W = 28 * TILE;
       const WORLD_H = 9 * TILE;
+      const MAX_LIVES = 3;
 
       function resizeCanvas() {
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -582,6 +662,8 @@
 
       let cameraX = 0;
       let won = false;
+      let lost = false;
+      let lives = MAX_LIVES;
       let deaths = 0;
 
       let shakeTime = 0;
@@ -672,6 +754,12 @@
         </svg>`;
       }
 
+      function heartSvg(active) {
+        return `<svg class="heart ${active ? '' : 'lost'}" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 20.6l-1.3-1.2C5.2 14.5 2 11.6 2 7.9 2 5 4.3 2.8 7.2 2.8c1.7 0 3.4.8 4.8 2.2 1.4-1.4 3.1-2.2 4.8-2.2C19.7 2.8 22 5 22 7.9c0 3.7-3.2 6.6-8.7 11.5L12 20.6z" fill="#e84855"/>
+        </svg>`;
+      }
+
       function updateHUD() {
         const c = getCounts();
         itemSlotsEl.innerHTML = level.items.map(it => {
@@ -681,6 +769,12 @@
         itemsSummaryEl.textContent = c.carried > 0
           ? `${c.carried} im Sack · ${c.delivered}/${level.items.length}`
           : `${c.delivered} / ${level.items.length} am Baum`;
+
+        let heartsHtml = '';
+        for (let i = 0; i < MAX_LIVES; i++) {
+          heartsHtml += heartSvg(i < lives);
+        }
+        livesRowEl.innerHTML = heartsHtml;
       }
 
       function applyPlayerPhysics(dt, allowInput = true) {
@@ -791,8 +885,9 @@
       }
 
       function startTeaHitSequence() {
-        if (teaHitState) return;
+        if (teaHitState || lost) return;
         deaths++;
+        lives = Math.max(0, lives - 1);
         triggerShake(4.5, 0.18);
         flashAlpha = 0.42;
 
@@ -821,11 +916,15 @@
           angleMax: Math.PI * 1.9
         });
 
-        showToast(
-          dropped.length > 0
-            ? `Nasser Tee! ${dropped.length} Sache${dropped.length === 1 ? '' : 'n'} rausgepurzelt.`
-            : 'Nasser Tee! Kurze Pause zum Trocknen …'
-        );
+        if (lives <= 0) {
+          showToast('Oh nein – das letzte Herz ist weg!');
+        } else {
+          showToast(
+            dropped.length > 0
+              ? `Nasser Tee! −1 Herz · ${dropped.length} Sache${dropped.length === 1 ? '' : 'n'} rausgepurzelt.`
+              : `Nasser Tee! −1 Herz · noch ${lives} übrig.`
+          );
+        }
 
         teaHitState = { timer: 0, duration: 1.05, dropped };
         updateHUD();
@@ -860,11 +959,14 @@
         if (fullReset) {
           level.items.forEach(it => it.status = 'world');
           won = false;
+          lost = false;
+          lives = MAX_LIVES;
           deaths = 0;
           cameraX = 0;
           teaHitState = null;
           treeAnimState = null;
           winOverlay.classList.remove('show');
+          loseOverlay.classList.remove('show');
           particles.length = 0;
           if (gameStarted) showLevelBanner();
         }
@@ -900,6 +1002,7 @@
       });
       document.getElementById('restartBtn').addEventListener('click', () => resetRun(true));
       document.getElementById('playAgainBtn').addEventListener('click', () => resetRun(true));
+      document.getElementById('retryBtn').addEventListener('click', () => resetRun(true));
 
       function update(dt) {
         const viewW = getLogicViewW();
@@ -927,7 +1030,7 @@
         if (shakeTime > 0) shakeTime = Math.max(0, shakeTime - dt);
         if (flashAlpha > 0) flashAlpha = Math.max(0, flashAlpha - dt * 2.2);
 
-        if (!gameStarted) return;
+        if (!gameStarted || lost) return;
 
         if (treeAnimState) {
           applyPlayerPhysics(dt, false);
@@ -950,8 +1053,8 @@
             treeAnimState.overlayShown = true;
             won = true;
             winDetails.textContent = deaths === 0
-              ? 'Perfekter Lauf ohne Fehlversuch!'
-              : `Geschafft mit ${deaths} Fehlversuch${deaths === 1 ? '' : 'en'}.`;
+              ? 'Perfekter Lauf mit allen 3 Herzen!'
+              : `Geschafft mit ${lives} übrigen ${lives === 1 ? 'Herz' : 'Herzen'}.`;
             winOverlay.classList.add('show');
           }
           return;
@@ -966,6 +1069,11 @@
           }
           if (teaHitState.timer >= teaHitState.duration) {
             teaHitState = null;
+            if (lives <= 0) {
+              lost = true;
+              loseOverlay.classList.add('show');
+              return;
+            }
             player.x = level.spawn.x;
             player.y = level.spawn.y;
             player.vx = 0;
