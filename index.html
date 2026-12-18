@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0c1714" />
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" href="./icon-192.png" />
-  <title>Wichtel-Sprung – PWA v13</title>
+  <title>Wichtel-Sprung – PWA v14</title>
   <style>
     :root {
       --bg: #0c1714;
@@ -67,6 +67,21 @@
       display: flex;
       align-items: center;
       justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* Level-Badge in der linken Leiste */
+    .level-badge {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #0c1714;
+      background: linear-gradient(180deg, #f7d674 0%, #e0ae38 100%);
+      padding: 3px 9px;
+      border-radius: 999px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+      margin-bottom: 2px;
       flex-shrink: 0;
     }
 
@@ -479,6 +494,7 @@
     <!-- Linke Griffzone: Item-Icons + Herzen + Steuerkreuz -->
     <aside class="rail rail-left" aria-label="Status und Steuerung">
       <div class="items-panel">
+        <div class="level-badge" id="levelBadge">Level 1 / 2</div>
         <div class="items-label">Gesammelt</div>
         <div class="item-slots" id="itemSlots"></div>
         <div class="items-sub" id="itemsSummary">0 / 8 am Baum</div>
@@ -579,6 +595,7 @@
       const ctx = canvas.getContext('2d');
       const itemSlotsEl = document.getElementById('itemSlots');
       const itemsSummaryEl = document.getElementById('itemsSummary');
+      const levelBadgeEl = document.getElementById('levelBadge');
       const livesRowEl = document.getElementById('livesRow');
       const startOverlay = document.getElementById('startOverlay');
       const winOverlay = document.getElementById('winOverlay');
@@ -624,9 +641,9 @@
           hazards: [
             { x: 7.9 * TILE, y: 7.72 * TILE, w: 1.3 * TILE, h: 14, kind: 'tea' },
             { x: 16.3 * TILE, y: 7.72 * TILE, w: 1.4 * TILE, h: 14, kind: 'tea' },
-            { x: 20.4 * TILE, y: 7.72 * TILE, w: 1.2 * TILE, h: 14, kind: 'tea' },
+            { x: 20.4 * TILE, y: 7.62 * TILE, w: 1.15 * TILE, h: 18, kind: 'candle' },
             { x: 27.3 * TILE, y: 7.72 * TILE, w: 1.45 * TILE, h: 14, kind: 'tea' },
-            { x: 31.6 * TILE, y: 7.72 * TILE, w: 1.4 * TILE, h: 14, kind: 'tea' },
+            { x: 31.6 * TILE, y: 7.62 * TILE, w: 1.15 * TILE, h: 18, kind: 'candle' },
             { x: 38.2 * TILE, y: 7.72 * TILE, w: 1.6 * TILE, h: 14, kind: 'tea' }
           ],
           items: [
@@ -668,15 +685,15 @@
             { x: 46.6 * TILE, y: 6.4 * TILE, w: 1.9 * TILE, h: 18, type: 'solid' }
           ],
           hazards: [
-            { x: 7.3 * TILE, y: 7.72 * TILE, w: 1.5 * TILE, h: 14, kind: 'tea' },
+            { x: 7.3 * TILE, y: 7.66 * TILE, w: 1.45 * TILE, h: 16, kind: 'ember' },
             { x: 13.3 * TILE, y: 7.72 * TILE, w: 1.6 * TILE, h: 14, kind: 'tea' },
-            { x: 17.0 * TILE, y: 7.72 * TILE, w: 1.5 * TILE, h: 14, kind: 'tea' },
-            { x: 20.6 * TILE, y: 7.72 * TILE, w: 1.4 * TILE, h: 14, kind: 'tea' },
+            { x: 17.0 * TILE, y: 7.60 * TILE, w: 1.15 * TILE, h: 19, kind: 'candle' },
+            { x: 20.6 * TILE, y: 7.66 * TILE, w: 1.4 * TILE, h: 16, kind: 'ember' },
             { x: 26.4 * TILE, y: 7.72 * TILE, w: 1.6 * TILE, h: 14, kind: 'tea' },
-            { x: 29.9 * TILE, y: 7.72 * TILE, w: 1.4 * TILE, h: 14, kind: 'tea' },
-            { x: 33.5 * TILE, y: 7.72 * TILE, w: 1.3 * TILE, h: 14, kind: 'tea' },
+            { x: 29.9 * TILE, y: 7.60 * TILE, w: 1.15 * TILE, h: 19, kind: 'candle' },
+            { x: 33.5 * TILE, y: 7.66 * TILE, w: 1.3 * TILE, h: 16, kind: 'ember' },
             { x: 39.2 * TILE, y: 7.72 * TILE, w: 1.7 * TILE, h: 14, kind: 'tea' },
-            { x: 42.7 * TILE, y: 7.72 * TILE, w: 1.4 * TILE, h: 14, kind: 'tea' }
+            { x: 42.7 * TILE, y: 7.66 * TILE, w: 1.4 * TILE, h: 16, kind: 'ember' }
           ],
           items: [
             { id: 201, x: 3.6 * TILE, y: 5.1 * TILE, kind: 'bauble', color: '#ff5d8f', status: 'world', respawnTimer: 0 },
@@ -976,6 +993,7 @@
       }
 
       function updateHUD() {
+        levelBadgeEl.textContent = `Level ${level.id} / ${LEVELS.length}`;
         const c = getCounts();
         itemSlotsEl.innerHTML = level.items.map(it => {
           const cls = it.status === 'carried' ? 'carried' : (it.status === 'delivered' ? 'delivered' : '');
@@ -1101,7 +1119,7 @@
         player.sackPop = Math.max(0, player.sackPop - dt * 3.2);
       }
 
-      function startTeaHitSequence() {
+      function startTeaHitSequence(kind = 'tea') {
         if (teaHitState || lost || transitionState) return;
         deaths++;
         lives = Math.max(0, lives - 1);
@@ -1138,10 +1156,11 @@
         if (lives <= 0) {
           showToast('Oh nein – das letzte Herz ist weg!');
         } else {
+          const hitLabel = kind === 'ember' ? 'Heiße Glut!' : (kind === 'candle' ? 'Heiße Kerze!' : 'Nasser Tee!');
           showToast(
             dropped.length > 0
-              ? `Nasser Tee! −1 Herz · ${dropped.length} Sache${dropped.length === 1 ? '' : 'n'} rausgepurzelt.`
-              : `Nasser Tee! −1 Herz · noch ${lives} übrig.`
+              ? `${hitLabel} −1 Herz · ${dropped.length} Sache${dropped.length === 1 ? '' : 'n'} rausgepurzelt.`
+              : `${hitLabel} −1 Herz · noch ${lives} übrig.`
           );
         }
 
@@ -1150,7 +1169,7 @@
       }
 
       /* Einzige Animations-Pipeline für alle Ablagen am Baum (Teil- und Final-Ablage) */
-      function startTreeDeliveryAnimation(itemsToAnimate, isFinalLevel) {
+      function startTreeDeliveryAnimation(itemsToAnimate, levelComplete, isFinalLevel) {
         if (treeAnimState) return;
         const already = level.items.filter(it => it.status === 'delivered');
         const combined = [...already, ...itemsToAnimate];
@@ -1171,6 +1190,7 @@
           timer: 0,
           duration: 0.95 + animItems.length * 0.16,
           animItems,
+          levelComplete,
           isFinalLevel,
           completed: false
         };
@@ -1335,17 +1355,23 @@
           }
           if (treeAnimState.timer >= treeAnimState.duration && !treeAnimState.completed) {
             treeAnimState.completed = true;
+            const doneLevel = treeAnimState.levelComplete;
             const isFinal = treeAnimState.isFinalLevel;
             treeAnimState = null;
-            SFX.levelClear();
-            if (isFinal) {
-              won = true;
-              winDetails.textContent = deaths === 0
-                ? 'Perfekter Lauf durch beide Level mit allen 3 Herzen!'
-                : `Geschafft mit ${lives} übrigen ${lives === 1 ? 'Herz' : 'Herzen'}.`;
-              winOverlay.classList.add('show');
-            } else if (currentLevelIdx + 1 < LEVELS.length) {
-              startLevelTransition(currentLevelIdx + 1);
+            if (!doneLevel) {
+              const left = level.items.length - getCounts().delivered;
+              showToast(`Am Baum gesichert! Noch ${left} ${left === 1 ? 'Sache fehlt' : 'Sachen fehlen'}.`);
+            } else {
+              SFX.levelClear();
+              if (isFinal) {
+                won = true;
+                winDetails.textContent = deaths === 0
+                  ? 'Perfekter Lauf durch beide Level mit allen 3 Herzen!'
+                  : `Geschafft mit ${lives} übrigen ${lives === 1 ? 'Herz' : 'Herzen'}.`;
+                winOverlay.classList.add('show');
+              } else if (currentLevelIdx + 1 < LEVELS.length) {
+                startLevelTransition(currentLevelIdx + 1);
+              }
             }
           }
           return;
@@ -1424,7 +1450,7 @@
 
         for (const h of level.hazards) {
           if (hit(player, h)) {
-            startTeaHitSequence();
+            startTeaHitSequence(h.kind);
             return;
           }
         }
@@ -1454,8 +1480,9 @@
             carried.forEach(it => it.status = 'delivering');
             player.sackPop = 0.5;
             updateHUD();
-            const isFinal = getCounts().delivered >= level.items.length;
-            startTreeDeliveryAnimation(carried, isFinal);
+            const allItemsAccountedFor = (getCounts().delivered + carried.length) >= level.items.length;
+            const isFinal = allItemsAccountedFor && currentLevelIdx === LEVELS.length - 1;
+            startTreeDeliveryAnimation(carried, allItemsAccountedFor, isFinal);
           }
         }
       }
@@ -1778,46 +1805,107 @@
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, viewW, WORLD_H);
 
-        const winSpacing = 540;
-        const winParallax = -(cameraX * 0.35) % winSpacing;
-        for (let wx = winParallax - winSpacing; wx < viewW + winSpacing; wx += winSpacing) {
-          ctx.save();
-          ctx.translate(wx + 120, 52);
-          ctx.fillStyle = '#1b2b3d';
-          ctx.beginPath();
-          ctx.roundRect(0, 0, 220, 190, 8);
-          ctx.fill();
-
-          ctx.save();
-          ctx.beginPath();
-          ctx.roundRect(0, 0, 220, 190, 8);
-          ctx.clip();
-          const sky = ctx.createLinearGradient(0, 0, 0, 190);
-          sky.addColorStop(0, '#102033');
-          sky.addColorStop(1, '#26435e');
-          ctx.fillStyle = sky;
-          ctx.fillRect(0, 0, 220, 190);
-          ctx.fillStyle = 'rgba(255, 246, 214, 0.85)';
-          ctx.beginPath();
-          ctx.arc(170, 42, 16, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = 'rgba(255,255,255,0.65)';
-          for (const s of snowflakes) {
-            const sx = ((s.x - cameraX * 0.2) % 220 + 220) % 220;
+        if (level.id === 1) {
+          const winSpacing = 540;
+          const winParallax = -(cameraX * 0.35) % winSpacing;
+          for (let wx = winParallax - winSpacing; wx < viewW + winSpacing; wx += winSpacing) {
+            ctx.save();
+            ctx.translate(wx + 120, 52);
+            ctx.fillStyle = '#1b2b3d';
             ctx.beginPath();
-            ctx.arc(sx, s.y, s.r, 0, Math.PI * 2);
+            ctx.roundRect(0, 0, 220, 190, 8);
             ctx.fill();
-          }
-          ctx.restore();
 
-          ctx.strokeStyle = '#3a2519';
-          ctx.lineWidth = 8;
-          ctx.strokeRect(0, 0, 220, 190);
-          ctx.beginPath();
-          ctx.moveTo(110, 0); ctx.lineTo(110, 190);
-          ctx.moveTo(0, 95); ctx.lineTo(220, 95);
-          ctx.stroke();
-          ctx.restore();
+            ctx.save();
+            ctx.beginPath();
+            ctx.roundRect(0, 0, 220, 190, 8);
+            ctx.clip();
+            const sky = ctx.createLinearGradient(0, 0, 0, 190);
+            sky.addColorStop(0, '#102033');
+            sky.addColorStop(1, '#26435e');
+            ctx.fillStyle = sky;
+            ctx.fillRect(0, 0, 220, 190);
+            ctx.fillStyle = 'rgba(255, 246, 214, 0.85)';
+            ctx.beginPath();
+            ctx.arc(170, 42, 16, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = 'rgba(255,255,255,0.65)';
+            for (const s of snowflakes) {
+              const sx = ((s.x - cameraX * 0.2) % 220 + 220) % 220;
+              ctx.beginPath();
+              ctx.arc(sx, s.y, s.r, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            ctx.restore();
+
+            ctx.strokeStyle = '#3a2519';
+            ctx.lineWidth = 8;
+            ctx.strokeRect(0, 0, 220, 190);
+            ctx.beginPath();
+            ctx.moveTo(110, 0); ctx.lineTo(110, 190);
+            ctx.moveTo(0, 95); ctx.lineTo(220, 95);
+            ctx.stroke();
+            ctx.restore();
+          }
+        } else {
+          // Level 2: Warme Kamin-Galerie mit Backstein-Akzenten, Kaminbögen & Goldrahmen
+          const nowF = performance.now() * 0.005;
+          const archSpacing = 480;
+          const archParallax = -(cameraX * 0.35) % archSpacing;
+          for (let ax = archParallax - archSpacing; ax < viewW + archSpacing; ax += archSpacing) {
+            ctx.save();
+            ctx.translate(ax + 90, 96);
+            // Backstein-Säulen links & rechts
+            ctx.fillStyle = 'rgba(72, 34, 38, 0.65)';
+            ctx.fillRect(-16, 0, 24, 290);
+            ctx.fillRect(192, 0, 24, 290);
+
+            // Warmer Kamin-Schein
+            const fGlow = ctx.createRadialGradient(100, 195, 16, 100, 195, 165);
+            fGlow.addColorStop(0, `rgba(255, 140, 62, ${0.28 + Math.sin(nowF) * 0.04})`);
+            fGlow.addColorStop(0.55, 'rgba(200, 72, 42, 0.12)');
+            fGlow.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = fGlow;
+            ctx.beginPath();
+            ctx.arc(100, 195, 165, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Kamin-Bogen
+            ctx.fillStyle = '#2b1922';
+            ctx.beginPath();
+            ctx.roundRect(14, 70, 172, 220, [86, 86, 0, 0]);
+            ctx.fill();
+            ctx.strokeStyle = '#6c3c3a';
+            ctx.lineWidth = 6;
+            ctx.stroke();
+
+            // Stilisiertes Kaminfeuer
+            ctx.fillStyle = '#d9482b';
+            ctx.beginPath();
+            ctx.moveTo(64, 260);
+            ctx.quadraticCurveTo(85, 178 + Math.sin(nowF * 1.6) * 8, 100, 195);
+            ctx.quadraticCurveTo(118, 170 + Math.cos(nowF * 1.3) * 8, 136, 260);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = '#ffbe4f';
+            ctx.beginPath();
+            ctx.moveTo(78, 260);
+            ctx.quadraticCurveTo(96, 204 + Math.cos(nowF * 1.9) * 6, 100, 214);
+            ctx.quadraticCurveTo(112, 196 + Math.sin(nowF * 1.7) * 6, 122, 260);
+            ctx.closePath();
+            ctx.fill();
+
+            // Holzscheite
+            ctx.fillStyle = '#3b2116';
+            ctx.fillRect(58, 256, 84, 14);
+
+            // Kaminsims
+            ctx.fillStyle = '#5e352d';
+            ctx.beginPath();
+            ctx.roundRect(-22, 56, 244, 16, 4);
+            ctx.fill();
+            ctx.restore();
+          }
         }
 
         const t = performance.now() * 0.0025;
@@ -1897,33 +1985,144 @@
       }
 
       function drawTeaHazard(h, nowT) {
-        ctx.fillStyle = '#9e3824';
+        const cx = h.x + h.w / 2;
+        const baseY = h.y + h.h;
+
+        if (h.kind === 'candle') {
+          // Wachs-Pfütze
+          ctx.fillStyle = 'rgba(255, 240, 210, 0.35)';
+          ctx.beginPath();
+          ctx.ellipse(cx, baseY + 1, 22, 4.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+          // Kerzenhalter (Messing)
+          ctx.fillStyle = '#d9a441';
+          ctx.beginPath();
+          ctx.ellipse(cx, baseY - 1, 14, 4, 0, 0, Math.PI * 2);
+          ctx.fill();
+          // Kerze (rot)
+          const cg = ctx.createLinearGradient(cx - 8, 0, cx + 8, 0);
+          cg.addColorStop(0, '#9e2022');
+          cg.addColorStop(0.4, '#e04245');
+          cg.addColorStop(1, '#8c1a1c');
+          ctx.fillStyle = cg;
+          ctx.beginPath();
+          ctx.roundRect(cx - 7, baseY - 21, 14, 20, [2, 2, 1, 1]);
+          ctx.fill();
+          // Docht
+          ctx.fillStyle = '#222';
+          ctx.fillRect(cx - 1, baseY - 25, 2, 5);
+          // Flackernde Flamme
+          const sway = Math.sin(nowT * 3.1 + h.x) * 1.8;
+          const fg = ctx.createRadialGradient(cx + sway, baseY - 29, 2, cx + sway, baseY - 29, 18);
+          fg.addColorStop(0, 'rgba(255, 232, 130, 0.65)');
+          fg.addColorStop(1, 'rgba(255, 120, 30, 0)');
+          ctx.fillStyle = fg;
+          ctx.beginPath();
+          ctx.arc(cx + sway, baseY - 29, 18, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#ff9824';
+          ctx.beginPath();
+          ctx.moveTo(cx, baseY - 23);
+          ctx.quadraticCurveTo(cx - 6, baseY - 29, cx + sway, baseY - 38);
+          ctx.quadraticCurveTo(cx + 6, baseY - 29, cx, baseY - 23);
+          ctx.fill();
+          ctx.fillStyle = '#fff3b0';
+          ctx.beginPath();
+          ctx.ellipse(cx + sway * 0.4, baseY - 28, 2.5, 4.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+          return;
+        }
+
+        if (h.kind === 'ember') {
+          // Glühendes Kohle-Bett
+          const eg = ctx.createRadialGradient(cx, baseY - 2, 6, cx, baseY - 2, h.w * 0.62);
+          eg.addColorStop(0, 'rgba(255, 108, 36, 0.45)');
+          eg.addColorStop(1, 'rgba(255, 60, 0, 0)');
+          ctx.fillStyle = eg;
+          ctx.beginPath();
+          ctx.ellipse(cx, baseY - 1, h.w * 0.62, 14, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#2b1919';
+          ctx.beginPath();
+          ctx.ellipse(cx, baseY + 1, h.w * 0.52, 6.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+          for (let i = 0; i < 6; i++) {
+            const ox = (i - 2.5) * (h.w * 0.14);
+            const pulse = 0.6 + Math.sin(nowT * 2.2 + i * 1.7 + h.x) * 0.4;
+            ctx.fillStyle = `rgba(255, ${Math.round(90 + pulse * 105)}, 30, ${0.75 + pulse * 0.25})`;
+            ctx.beginPath();
+            ctx.ellipse(cx + ox, baseY - 1 - (i % 2) * 1.8, 5.5, 3.2, 0.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          // Funken
+          ctx.fillStyle = 'rgba(255, 224, 120, 0.85)';
+          for (let i = 0; i < 3; i++) {
+            const fx = cx + Math.sin(nowT * 1.9 + i * 2.4) * (h.w * 0.28);
+            const fy = baseY - 6 - ((nowT * 22 + i * 11) % 24);
+            ctx.beginPath();
+            ctx.arc(fx, fy, 1.8, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          return;
+        }
+
+        // Verbesserte Tee-Pfütze mit Tiefenverlauf, Glanz & umgefallener Porzellan-Tasse
+        const pg = ctx.createRadialGradient(cx, baseY, 4, cx, baseY, h.w * 0.55);
+        pg.addColorStop(0, '#c45b2b');
+        pg.addColorStop(0.58, '#8a3118');
+        pg.addColorStop(1, '#4f180b');
+        ctx.fillStyle = pg;
         ctx.beginPath();
-        ctx.ellipse(h.x + h.w / 2, h.y + h.h, h.w * 0.52, 6, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#d96b43';
-        ctx.beginPath();
-        ctx.ellipse(h.x + h.w / 2, h.y + h.h - 1, h.w * 0.36, 3.2, 0, 0, Math.PI * 2);
+        ctx.ellipse(cx, baseY + 1, h.w * 0.53, 6.2, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.save();
-        ctx.translate(h.x + 12, h.y + h.h - 4);
-        ctx.rotate(-0.45);
-        ctx.fillStyle = '#f3ece2';
+        // Glanzlichter auf der Tee-Oberfläche
+        ctx.fillStyle = 'rgba(255, 215, 170, 0.36)';
         ctx.beginPath();
-        ctx.roundRect(-9, -6, 18, 12, 3);
+        ctx.ellipse(cx - h.w * 0.12, baseY - 1, h.w * 0.2, 1.9, -0.08, 0, Math.PI * 2);
         ctx.fill();
-        ctx.strokeStyle = '#d63638';
-        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(cx + h.w * 0.22, baseY + 0.5, h.w * 0.09, 1.2, 0.1, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Umgefallene Porzellan-Tasse mit Henkel & Goldrand
+        ctx.save();
+        ctx.translate(h.x + 13, baseY - 3);
+        ctx.rotate(-0.32);
+        // Henkel
+        ctx.strokeStyle = '#ece2d4';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.arc(-9.5, 0, 4.2, Math.PI * 0.5, Math.PI * 1.5);
         ctx.stroke();
+        // Tassenkörper
+        const mugG = ctx.createLinearGradient(-8, -7, -8, 7);
+        mugG.addColorStop(0, '#fff9f0');
+        mugG.addColorStop(1, '#d8cab8');
+        ctx.fillStyle = mugG;
+        ctx.beginPath();
+        ctx.roundRect(-9, -6.5, 18, 13, [2, 3, 3, 2]);
+        ctx.fill();
+        // Deko-Streifen
+        ctx.fillStyle = '#c83b3b';
+        ctx.fillRect(-5, -6.5, 2.5, 13);
+        ctx.fillStyle = '#f4c95d';
+        ctx.fillRect(6.5, -6.5, 1.8, 13);
+        // Öffnung innen
+        ctx.fillStyle = '#5c2112';
+        ctx.beginPath();
+        ctx.ellipse(9, 0, 2.4, 5.8, 0, 0, Math.PI * 2);
+        ctx.fill();
         ctx.restore();
 
-        ctx.fillStyle = 'rgba(255,255,255,0.38)';
+        // Weiche Dampfwölkchen
         for (let i = 0; i < 3; i++) {
-          const sx = h.x + h.w * 0.45 + i * 11 + Math.sin(nowT + i) * 2.5;
-          const sy = h.y + 4 - ((nowT * 14 + i * 9) % 20);
+          const sx = cx - 10 + i * 12 + Math.sin(nowT * 0.9 + i * 1.8) * 3.5;
+          const progress = ((nowT * 12 + i * 9) % 24) / 24;
+          const sy = baseY - 4 - progress * 22;
+          ctx.fillStyle = `rgba(255, 245, 232, ${(1 - progress) * 0.34})`;
           ctx.beginPath();
-          ctx.arc(sx, sy, 3.2, 0, Math.PI * 2);
+          ctx.arc(sx, sy, 2.8 + progress * 3.5, 0, Math.PI * 2);
           ctx.fill();
         }
       }
