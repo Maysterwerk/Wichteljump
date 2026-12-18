@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0c1714" />
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" href="./icon-192.png" />
-  <title>Wichtel-Sprung – PWA v7</title>
+  <title>Wichtel-Sprung – PWA v8</title>
   <style>
     :root {
       --bg: #0c1714;
@@ -132,7 +132,6 @@
       font-size: 28px;
     }
 
-    /* Start-Auswahl & Gewinn-Overlay */
     .overlay {
       position: fixed;
       inset: 0;
@@ -157,7 +156,7 @@
       justify-content: center;
     }
     .char-card {
-      width: 170px;
+      width: 176px;
       padding: 14px 12px;
       border-radius: 14px;
       background: rgba(28, 52, 46, 0.85);
@@ -177,8 +176,8 @@
     }
     .char-card canvas {
       position: static;
-      width: 72px;
-      height: 72px;
+      width: 96px;
+      height: 96px;
       object-fit: contain;
     }
     .char-title { font-weight: 700; font-size: 15px; }
@@ -194,7 +193,6 @@
       cursor: pointer;
     }
 
-    /* Toast-Hinweis bei Tee-Treffer */
     .toast {
       position: fixed;
       top: 64px;
@@ -219,7 +217,6 @@
       transform: translateX(-50%) translateY(0);
     }
 
-    /* Hochformat-Blocker */
     .rotate-guard {
       display: none;
       position: fixed;
@@ -275,14 +272,14 @@
         <p>Beide ohne Bart, mit freundlichem Gesicht – und mit Geschenkesack auf dem Rücken.</p>
         <div class="char-grid">
           <button class="char-card selected" data-variant="girl" type="button">
-            <canvas id="previewGirl" width="72" height="72"></canvas>
+            <canvas id="previewGirl" width="96" height="96"></canvas>
             <span class="char-title">Wichtel-Mädchen</span>
-            <span class="char-sub">Zöpfe &amp; Schleife</span>
+            <span class="char-sub">Zöpfe, Schleife &amp; Schal</span>
           </button>
           <button class="char-card" data-variant="boy" type="button">
-            <canvas id="previewBoy" width="72" height="72"></canvas>
+            <canvas id="previewBoy" width="96" height="96"></canvas>
             <span class="char-title">Wichtel-Junge</span>
-            <span class="char-sub">Zipfelmütze &amp; Strubbelhaar</span>
+            <span class="char-sub">Zipfelmütze &amp; Wollschal</span>
           </button>
         </div>
         <button class="primary-btn" id="startGameBtn" type="button">Los geht’s</button>
@@ -404,6 +401,27 @@
         ]
       };
 
+      // Zielplätze getrennt: Kugeln hängen am Baum, Geschenke liegen darunter
+      const BAUBLE_SPOTS = [
+        { dx: 34, dy: 28 },
+        { dx: 22, dy: 52 },
+        { dx: 46, dy: 64 }
+      ];
+      const GIFT_SPOTS = [
+        { dx: 12, dy: 103 },
+        { dx: 54, dy: 103 }
+      ];
+
+      function getTargetSpotForItem(it, deliveredList) {
+        const sameKind = deliveredList.filter(x => x.kind === it.kind);
+        const idx = sameKind.indexOf(it);
+        const listIdx = idx >= 0 ? idx : sameKind.length;
+        if (it.kind === 'bauble') {
+          return BAUBLE_SPOTS[listIdx % BAUBLE_SPOTS.length];
+        }
+        return GIFT_SPOTS[listIdx % GIFT_SPOTS.length];
+      }
+
       let selectedVariant = 'girl';
       let gameStarted = false;
 
@@ -411,7 +429,7 @@
         x: level.spawn.x,
         y: level.spawn.y,
         w: 28,
-        h: 40,
+        h: 42,
         vx: 0,
         vy: 0,
         facing: 1,
@@ -426,9 +444,8 @@
         sackPop: 0
       };
 
-      // Zustände für Tee-Treffer-Animation & Baum-Abschluss-Animation
-      let teaHitState = null; // { timer, duration, x, y, droppedItems }
-      let treeAnimState = null; // { timer, duration, items, overlayShown }
+      let teaHitState = null;
+      let treeAnimState = null;
       let toastTimeout = null;
 
       let cameraX = 0;
@@ -507,6 +524,114 @@
         statusText.textContent = `Im Sack: ${c.carried} | Am Baum: ${c.delivered} / ${level.items.length}`;
       }
 
+      function applyPlayerPhysics(dt, allowInput = true) {
+        const moveSpeed = 250;
+        const gravity = 1350;
+        const jumpForce = -525;
+
+        if (allowInput) {
+          const dir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+          if (dir !== 0) {
+            player.vx = dir * moveSpeed;
+            player.facing = dir;
+            if (player.onGround) player.runTime += dt * 12;
+          } else {
+            player.vx *= Math.pow(0.001, dt);
+            if (Math.abs(player.vx) < 4) player.vx = 0;
+          }
+
+          if (player.onGround) player.coyote = 0.1;
+          else player.coyote = Math.max(0, player.coyote - dt);
+
+          if (jumpPressedEdge) {
+            player.jumpBuffer = 0.12;
+            jumpPressedEdge = false;
+          } else {
+            player.jumpBuffer = Math.max(0, player.jumpBuffer - dt);
+          }
+
+          if (player.jumpBuffer > 0 && player.coyote > 0) {
+            player.vy = jumpForce;
+            player.onGround = false;
+            player.coyote = 0;
+            player.jumpBuffer = 0;
+            player.scaleX = 0.84;
+            player.scaleY = 1.2;
+            player.sackSwing = 0.35;
+            spawnParticles(player.x + player.w / 2, player.y + player.h - 2, 6, {
+              color: 'rgba(245,239,230,0.75)',
+              speedMin: 20, speedMax: 65,
+              sizeMin: 2, sizeMax: 4,
+              gravity: -20,
+              angleMin: Math.PI, angleMax: Math.PI * 2
+            });
+          }
+        } else {
+          // Während der Abschluss-Animation sanft auslaufen und sicher landen
+          player.vx *= Math.pow(0.01, dt);
+          if (Math.abs(player.vx) < 4) player.vx = 0;
+        }
+
+        player.vy = Math.min(player.vy + gravity * dt, 780);
+        player.x += player.vx * dt;
+        player.x = Math.max(0, Math.min(WORLD_W - player.w, player.x));
+
+        const wasOnGround = player.onGround;
+        player.onGround = false;
+        const prevBottom = player.y + player.h;
+        player.y += player.vy * dt;
+
+        for (const p of level.platforms) {
+          if (p.type === 'crumbly' && p.state === 'gone') continue;
+          if (hit(player, p)) {
+            if (player.vy >= 0 && prevBottom <= p.y + 14) {
+              player.y = p.y - player.h;
+              if (p.type === 'spring' && allowInput) {
+                player.vy = -660;
+                p.bounce = 1;
+                player.scaleX = 0.78;
+                player.scaleY = 1.28;
+                player.sackSwing = -0.45;
+                triggerShake(2.5, 0.08);
+                spawnParticles(p.x + p.w / 2, p.y, 10, {
+                  color: '#f4c95d',
+                  speedMin: 40, speedMax: 120,
+                  gravity: 160,
+                  angleMin: Math.PI * 1.1, angleMax: Math.PI * 1.9
+                });
+              } else {
+                if (!wasOnGround && player.vy > 180) {
+                  player.scaleX = 1.2;
+                  player.scaleY = 0.8;
+                  player.sackSwing = -0.22;
+                  spawnParticles(player.x + player.w / 2, player.y + player.h, 7, {
+                    color: 'rgba(245,239,230,0.7)',
+                    speedMin: 18, speedMax: 60,
+                    sizeMin: 2, sizeMax: 4,
+                    gravity: 40,
+                    angleMin: Math.PI * 1.05, angleMax: Math.PI * 1.95
+                  });
+                }
+                player.vy = 0;
+                player.onGround = true;
+                if (allowInput && p.type === 'crumbly' && p.state === 'idle') {
+                  p.state = 'shaking';
+                  p.timer = 0.6;
+                }
+              }
+            }
+          }
+        }
+
+        player.scaleX += (1 - player.scaleX) * Math.min(1, dt * 14);
+        player.scaleY += (1 - player.scaleY) * Math.min(1, dt * 14);
+        player.hatAngle += ((-player.vx * 0.0012) - player.hatAngle) * Math.min(1, dt * 10);
+
+        const targetSwing = (-player.vx * 0.0011) + (player.onGround && Math.abs(player.vx) > 20 ? Math.sin(player.runTime) * 0.14 : 0);
+        player.sackSwing += (targetSwing - player.sackSwing) * Math.min(1, dt * 11);
+        player.sackPop = Math.max(0, player.sackPop - dt * 3.2);
+      }
+
       function startTeaHitSequence() {
         if (teaHitState) return;
         deaths++;
@@ -553,11 +678,12 @@
 
       function startTreeFinishAnimation(itemsToAnimate) {
         if (treeAnimState) return;
-        const spots = [
-          { dx: 24, dy: 44 }, { dx: 46, dy: 62 }, { dx: 22, dy: 80 }, { dx: 42, dy: 84 }, { dx: 34, dy: 30 }
-        ];
+        // Für die Zielplatz-Berechnung erst alle bereits abgegebenen + die neuen berücksichtigen
+        const already = level.items.filter(it => it.status === 'delivered');
+        const combined = [...already, ...itemsToAnimate];
+
         const animItems = itemsToAnimate.map((it, i) => {
-          const sp = spots[i % spots.length];
+          const sp = getTargetSpotForItem(it, combined);
           return {
             item: it,
             startX: player.x + player.w / 2,
@@ -570,7 +696,7 @@
         });
         treeAnimState = {
           timer: 0,
-          duration: 1.65 + animItems.length * 0.16,
+          duration: 1.5 + animItems.length * 0.18,
           animItems,
           overlayShown: false
         };
@@ -601,7 +727,6 @@
         updateHUD();
       }
 
-      // Charakter-Auswahl
       document.querySelectorAll('.char-card').forEach(card => {
         card.addEventListener('click', () => {
           document.querySelectorAll('.char-card').forEach(c => c.classList.remove('selected'));
@@ -648,8 +773,9 @@
 
         if (!gameStarted) return;
 
-        // Laufende Baum-Abschluss-Animation
+        // Baum-Abschluss-Animation: Wichtel fällt sauber zu Boden und bleibt nicht in der Luft hängen
         if (treeAnimState) {
+          applyPlayerPhysics(dt, false);
           treeAnimState.timer += dt;
           for (const entry of treeAnimState.animItems) {
             const t = Math.max(0, Math.min(1, (treeAnimState.timer - entry.delay) / 0.55));
@@ -665,7 +791,7 @@
               updateHUD();
             }
           }
-          if (treeAnimState.timer >= treeAnimState.duration && !treeAnimState.overlayShown) {
+          if (treeAnimState.timer >= treeAnimState.duration && player.onGround && !treeAnimState.overlayShown) {
             treeAnimState.overlayShown = true;
             won = true;
             winDetails.textContent = deaths === 0
@@ -676,7 +802,6 @@
           return;
         }
 
-        // Laufende Tee-Treffer-Animation (kein sofortiges Zurücksetzen)
         if (teaHitState) {
           teaHitState.timer += dt;
           for (const d of teaHitState.dropped) {
@@ -703,49 +828,6 @@
         }
 
         if (won) return;
-
-        const moveSpeed = 250;
-        const gravity = 1350;
-        const jumpForce = -525;
-
-        const dir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
-        if (dir !== 0) {
-          player.vx = dir * moveSpeed;
-          player.facing = dir;
-          if (player.onGround) player.runTime += dt * 12;
-        } else {
-          player.vx *= Math.pow(0.001, dt);
-          if (Math.abs(player.vx) < 4) player.vx = 0;
-        }
-
-        if (player.onGround) player.coyote = 0.1;
-        else player.coyote = Math.max(0, player.coyote - dt);
-
-        if (jumpPressedEdge) {
-          player.jumpBuffer = 0.12;
-          jumpPressedEdge = false;
-        } else {
-          player.jumpBuffer = Math.max(0, player.jumpBuffer - dt);
-        }
-
-        if (player.jumpBuffer > 0 && player.coyote > 0) {
-          player.vy = jumpForce;
-          player.onGround = false;
-          player.coyote = 0;
-          player.jumpBuffer = 0;
-          player.scaleX = 0.82;
-          player.scaleY = 1.22;
-          player.sackSwing = 0.35;
-          spawnParticles(player.x + player.w / 2, player.y + player.h - 2, 6, {
-            color: 'rgba(245,239,230,0.75)',
-            speedMin: 20, speedMax: 65,
-            sizeMin: 2, sizeMax: 4,
-            gravity: -20,
-            angleMin: Math.PI, angleMax: Math.PI * 2
-          });
-        }
-
-        player.vy = Math.min(player.vy + gravity * dt, 780);
 
         for (const p of level.platforms) {
           if (p.type === 'crumbly') {
@@ -780,63 +862,7 @@
           }
         }
 
-        player.x += player.vx * dt;
-        player.x = Math.max(0, Math.min(WORLD_W - player.w, player.x));
-
-        const wasOnGround = player.onGround;
-        player.onGround = false;
-        const prevBottom = player.y + player.h;
-        player.y += player.vy * dt;
-
-        for (const p of level.platforms) {
-          if (p.type === 'crumbly' && p.state === 'gone') continue;
-          if (hit(player, p)) {
-            if (player.vy >= 0 && prevBottom <= p.y + 14) {
-              player.y = p.y - player.h;
-              if (p.type === 'spring') {
-                player.vy = -660;
-                p.bounce = 1;
-                player.scaleX = 0.78;
-                player.scaleY = 1.28;
-                player.sackSwing = -0.45;
-                triggerShake(2.5, 0.08);
-                spawnParticles(p.x + p.w / 2, p.y, 10, {
-                  color: '#f4c95d',
-                  speedMin: 40, speedMax: 120,
-                  gravity: 160,
-                  angleMin: Math.PI * 1.1, angleMax: Math.PI * 1.9
-                });
-              } else {
-                if (!wasOnGround && player.vy > 180) {
-                  player.scaleX = 1.22;
-                  player.scaleY = 0.78;
-                  player.sackSwing = -0.25;
-                  spawnParticles(player.x + player.w / 2, player.y + player.h, 7, {
-                    color: 'rgba(245,239,230,0.7)',
-                    speedMin: 18, speedMax: 60,
-                    sizeMin: 2, sizeMax: 4,
-                    gravity: 40,
-                    angleMin: Math.PI * 1.05, angleMax: Math.PI * 1.95
-                  });
-                }
-                player.vy = 0;
-                player.onGround = true;
-                if (p.type === 'crumbly' && p.state === 'idle') {
-                  p.state = 'shaking';
-                  p.timer = 0.6;
-                }
-              }
-            }
-          }
-        }
-
-        player.scaleX += (1 - player.scaleX) * Math.min(1, dt * 14);
-        player.scaleY += (1 - player.scaleY) * Math.min(1, dt * 14);
-        player.hatAngle += ((-player.vx * 0.0012) - player.hatAngle) * Math.min(1, dt * 10);
-
-        const targetSwing = (-player.vx * 0.0011) + (player.onGround && Math.abs(player.vx) > 20 ? Math.sin(player.runTime) * 0.14 : 0);
-        player.sackSwing += (targetSwing - player.sackSwing) * Math.min(1, dt * 11);
-        player.sackPop = Math.max(0, player.sackPop - dt * 3.2);
+        applyPlayerPhysics(dt, true);
 
         const maxCamX = Math.max(0, WORLD_W - viewW);
         const targetCamX = Math.max(0, Math.min(maxCamX, player.x + player.w / 2 - viewW * 0.42));
@@ -909,17 +935,17 @@
       function drawSack(carriedItems, bob, pop) {
         const count = carriedItems.length;
         const fill = Math.min(1, count / 5);
-        const swell = 1 + fill * 0.34 + pop * 0.16;
+        const swell = 1 + fill * 0.3 + pop * 0.14;
 
         ctx.save();
-        ctx.translate(-12, -16 - bob);
+        ctx.translate(-13, -15 - bob);
         ctx.rotate(player.sackSwing);
-        ctx.scale(swell, 1 + fill * 0.22 + pop * 0.1);
+        ctx.scale(swell, 1 + fill * 0.2 + pop * 0.08);
 
         carriedItems.slice(0, 4).forEach((it, idx) => {
           const ox = -4 + idx * 4.5;
           const oy = -12 - (idx % 2) * 3;
-          drawItemShape(it.kind, it.color, ox, oy, 0.42);
+          drawItemShape(it.kind, it.color, ox, oy, 0.38);
         });
 
         const sg = ctx.createLinearGradient(-12, -14, 10, 12);
@@ -929,29 +955,22 @@
         ctx.fillStyle = sg;
         ctx.beginPath();
         ctx.moveTo(-6, -10);
-        ctx.bezierCurveTo(-18, -4, -18, 13, -3, 14);
-        ctx.bezierCurveTo(10, 14, 14, 4, 5, -10);
+        ctx.bezierCurveTo(-17, -4, -17, 13, -3, 14);
+        ctx.bezierCurveTo(10, 14, 13, 4, 5, -10);
         ctx.closePath();
         ctx.fill();
         ctx.strokeStyle = 'rgba(42, 24, 10, 0.45)';
-        ctx.lineWidth = 1.5;
+        ctx.lineWidth = 1.4;
         ctx.stroke();
 
         ctx.fillStyle = '#d63638';
         ctx.beginPath();
-        ctx.roundRect(-7, -12, 13, 4.5, 2);
+        ctx.roundRect(-7, -12, 13, 4.2, 2);
         ctx.fill();
-
-        if (count > 0) {
-          ctx.fillStyle = '#f4c95d';
-          ctx.beginPath();
-          ctx.arc(-4, 2, 2.2, 0, Math.PI * 2);
-          ctx.fill();
-        }
         ctx.restore();
       }
 
-      // Wichtel ohne Bart, freundliches Gesicht, Mädchen oder Junge
+      // Überarbeitete, deutlich charmantere Wichtel-Illustration (ohne Bart, klare Proportionen, große Augen, Schal & Schatten)
       function drawCharacterFigure(targetCtx, variant, opts = {}) {
         const {
           facing = 1,
@@ -965,6 +984,13 @@
           wobble = 0
         } = opts;
 
+        const isGirl = variant === 'girl';
+        const coatMain = isGirl ? '#c43a56' : '#2f7a5b';
+        const coatDark = isGirl ? '#8e243b' : '#1f543e';
+        const hatMain = isGirl ? '#c43a56' : '#d63638';
+        const hatDark = isGirl ? '#8e243b' : '#9c2224';
+        const hairColor = isGirl ? '#6e3b1f' : '#7b4a26';
+
         targetCtx.save();
         targetCtx.scale(facing * scaleX, scaleY);
         if (wobble) targetCtx.rotate(wobble);
@@ -973,89 +999,159 @@
           drawSack(carried, bob, player.sackPop);
         }
 
-        // Schuhe
-        targetCtx.fillStyle = '#3d2316';
+        // Stiefel mit heller Sohle
+        targetCtx.fillStyle = '#3b2416';
         targetCtx.beginPath();
-        targetCtx.roundRect(-9 + step, -7, 8, 7, 2);
-        targetCtx.roundRect(1 - step, -7, 8, 7, 2);
+        targetCtx.roundRect(-10 + step, -7, 9, 7, 3);
+        targetCtx.roundRect(1 - step, -7, 9, 7, 3);
+        targetCtx.fill();
+        targetCtx.fillStyle = '#6c4932';
+        targetCtx.fillRect(-9 + step, -2, 7, 2);
+        targetCtx.fillRect(2 - step, -2, 7, 2);
+
+        // Hinterer Arm
+        targetCtx.fillStyle = coatDark;
+        targetCtx.beginPath();
+        targetCtx.ellipse(-10, -17 - bob, 4, 6.5, 0.35, 0, Math.PI * 2);
         targetCtx.fill();
 
-        // Mantel / Tunika
-        targetCtx.fillStyle = variant === 'girl' ? '#c93b4b' : '#d63638';
+        // Körper / Wintermantel (Glockenform für Mädchen, klassische Tunika für Junge)
+        const cg = targetCtx.createLinearGradient(-12, -24, 12, -4);
+        cg.addColorStop(0, coatMain);
+        cg.addColorStop(1, coatDark);
+        targetCtx.fillStyle = cg;
         targetCtx.beginPath();
-        targetCtx.roundRect(-12, -25 - bob, 24, 20, 6);
+        if (isGirl) {
+          targetCtx.moveTo(-8, -24 - bob);
+          targetCtx.lineTo(8, -24 - bob);
+          targetCtx.lineTo(14, -6 - bob);
+          targetCtx.quadraticCurveTo(0, -3 - bob, -14, -6 - bob);
+        } else {
+          targetCtx.roundRect(-11, -24 - bob, 22, 19, 6);
+        }
+        targetCtx.closePath();
         targetCtx.fill();
-
-        // Gürtel
-        targetCtx.fillStyle = '#3b2418';
-        targetCtx.fillRect(-12, -13 - bob, 24, 4);
-        targetCtx.fillStyle = '#f4c95d';
-        targetCtx.fillRect(2, -14 - bob, 5, 6);
-
-        // Freundliches Gesicht (ohne Bart!)
-        targetCtx.fillStyle = '#f7cfb0';
-        targetCtx.beginPath();
-        targetCtx.arc(0, -25 - bob, 10.5, 0, Math.PI * 2);
-        targetCtx.fill();
-
-        // Wangenröte
-        targetCtx.fillStyle = 'rgba(232, 109, 122, 0.45)';
-        targetCtx.beginPath();
-        targetCtx.ellipse(-4, -22.5 - bob, 2.5, 1.5, 0, 0, Math.PI * 2);
-        targetCtx.ellipse(7.5, -22.5 - bob, 2.5, 1.5, 0, 0, Math.PI * 2);
-        targetCtx.fill();
-
-        // Augen
-        targetCtx.fillStyle = '#241812';
-        targetCtx.beginPath();
-        targetCtx.arc(1.5, -25.5 - bob, 1.7, 0, Math.PI * 2);
-        targetCtx.arc(7.5, -25.5 - bob, 1.7, 0, Math.PI * 2);
-        targetCtx.fill();
-
-        // Kleines Lächeln
-        targetCtx.strokeStyle = '#6b3b2b';
-        targetCtx.lineWidth = 1.5;
-        targetCtx.lineCap = 'round';
-        targetCtx.beginPath();
-        targetCtx.arc(4.5, -23 - bob, 2.8, 0.15 * Math.PI, 0.85 * Math.PI);
+        targetCtx.strokeStyle = 'rgba(20,12,10,0.28)';
+        targetCtx.lineWidth = 1.2;
         targetCtx.stroke();
 
-        // Haare je nach Variante
-        if (variant === 'girl') {
-          targetCtx.fillStyle = '#7c4727';
-          // Zöpfe seitlich
+        // Pelz-Saum unten am Mantel
+        targetCtx.fillStyle = '#fff5e4';
+        targetCtx.beginPath();
+        targetCtx.roundRect(isGirl ? -14.5 : -11.5, -8.5 - bob, isGirl ? 29 : 23, 4.2, 2);
+        targetCtx.fill();
+
+        // Schal um den Hals
+        targetCtx.fillStyle = '#f4c95d';
+        targetCtx.beginPath();
+        targetCtx.roundRect(-9.5, -26 - bob, 19, 5, 2.5);
+        targetCtx.fill();
+        targetCtx.fillStyle = '#e0ae38';
+        targetCtx.beginPath();
+        targetCtx.roundRect(2, -22 - bob, 4.5, 9, 2);
+        targetCtx.fill();
+
+        // Vorderer Arm + Handschuh
+        targetCtx.fillStyle = coatMain;
+        targetCtx.beginPath();
+        targetCtx.ellipse(9.5, -17 - bob, 4, 6.2, -0.35, 0, Math.PI * 2);
+        targetCtx.fill();
+        targetCtx.fillStyle = '#fff5e4';
+        targetCtx.beginPath();
+        targetCtx.arc(11.5, -13 - bob, 3, 0, Math.PI * 2);
+        targetCtx.fill();
+
+        // Kopf (größer & kindlicher für ein freundliches Gesicht)
+        const headY = -33 - bob;
+        const hg = targetCtx.createRadialGradient(2, headY - 2, 2, 0, headY, 12.5);
+        hg.addColorStop(0, '#ffe0c4');
+        hg.addColorStop(1, '#f0b892');
+        targetCtx.fillStyle = hg;
+        targetCtx.beginPath();
+        targetCtx.arc(0, headY, 11.5, 0, Math.PI * 2);
+        targetCtx.fill();
+
+        // Ohren
+        targetCtx.fillStyle = '#f0b892';
+        targetCtx.beginPath();
+        targetCtx.arc(-10.5, headY + 1, 2.7, 0, Math.PI * 2);
+        targetCtx.fill();
+
+        // Haare
+        targetCtx.fillStyle = hairColor;
+        if (isGirl) {
+          // Geflochtener Zopf hinten/seitlich
           targetCtx.beginPath();
-          targetCtx.ellipse(-11.5, -22 - bob, 3.6, 6.5, 0.25, 0, Math.PI * 2);
+          targetCtx.ellipse(-11.5, headY + 4, 3.8, 7, 0.25, 0, Math.PI * 2);
           targetCtx.fill();
-          // Schleife
           targetCtx.fillStyle = '#f4c95d';
           targetCtx.beginPath();
-          targetCtx.arc(-9.5, -27.5 - bob, 2.6, 0, Math.PI * 2);
+          targetCtx.arc(-10, headY - 1.5, 2.8, 0, Math.PI * 2);
+          targetCtx.fill();
+          // Pony
+          targetCtx.fillStyle = hairColor;
+          targetCtx.beginPath();
+          targetCtx.arc(1, headY - 7, 10, Math.PI, Math.PI * 2);
           targetCtx.fill();
         } else {
-          targetCtx.fillStyle = '#8b5732';
+          // Strubbelhaar-Pony
           targetCtx.beginPath();
-          targetCtx.arc(-4, -26 - bob, 4, 0, Math.PI * 2);
+          targetCtx.arc(-2, headY - 5, 8.5, Math.PI * 0.9, Math.PI * 1.9);
           targetCtx.fill();
         }
 
-        // Mütze
-        targetCtx.save();
-        targetCtx.translate(0, -31 - bob);
-        targetCtx.rotate(hatAngle);
-        targetCtx.fillStyle = variant === 'girl' ? '#c93b4b' : '#d63638';
+        // Große freundliche Augen mit Glanzpunkten
+        targetCtx.fillStyle = '#231610';
         targetCtx.beginPath();
-        targetCtx.moveTo(-12, 0);
-        targetCtx.quadraticCurveTo(-2, -21, -15, -23);
-        targetCtx.quadraticCurveTo(4, -17, 12, 0);
+        targetCtx.ellipse(1.8, headY - 0.5, 2, 2.4, 0, 0, Math.PI * 2);
+        targetCtx.ellipse(7.8, headY - 0.5, 2, 2.4, 0, 0, Math.PI * 2);
+        targetCtx.fill();
+        targetCtx.fillStyle = '#fff';
+        targetCtx.beginPath();
+        targetCtx.arc(2.5, headY - 1.4, 0.85, 0, Math.PI * 2);
+        targetCtx.arc(8.5, headY - 1.4, 0.85, 0, Math.PI * 2);
+        targetCtx.fill();
+
+        // Rosa Wangen
+        targetCtx.fillStyle = 'rgba(232, 95, 118, 0.48)';
+        targetCtx.beginPath();
+        targetCtx.ellipse(-1.2, headY + 3.2, 2.8, 1.7, 0, 0, Math.PI * 2);
+        targetCtx.ellipse(9.4, headY + 3.2, 2.4, 1.5, 0, 0, Math.PI * 2);
+        targetCtx.fill();
+
+        // Stupsnase & Lächeln
+        targetCtx.fillStyle = '#e59d78';
+        targetCtx.beginPath();
+        targetCtx.arc(5.4, headY + 1.8, 1.5, 0, Math.PI * 2);
+        targetCtx.fill();
+        targetCtx.strokeStyle = '#6e3a28';
+        targetCtx.lineWidth = 1.6;
+        targetCtx.lineCap = 'round';
+        targetCtx.beginPath();
+        targetCtx.arc(4.8, headY + 3.6, 3, 0.15 * Math.PI, 0.85 * Math.PI);
+        targetCtx.stroke();
+
+        // Geschwungene Zipfelmütze mit Schattenverlauf
+        targetCtx.save();
+        targetCtx.translate(0, headY - 6.5);
+        targetCtx.rotate(hatAngle);
+        const mg = targetCtx.createLinearGradient(-14, -18, 12, 0);
+        mg.addColorStop(0, hatDark);
+        mg.addColorStop(0.55, hatMain);
+        mg.addColorStop(1, hatDark);
+        targetCtx.fillStyle = mg;
+        targetCtx.beginPath();
+        targetCtx.moveTo(-12.5, 0);
+        targetCtx.quadraticCurveTo(-4, -20, -17, -19);
+        targetCtx.quadraticCurveTo(2, -16, 12.5, 0);
         targetCtx.closePath();
         targetCtx.fill();
-        targetCtx.fillStyle = '#fff6e5';
+        targetCtx.fillStyle = '#fff5e4';
         targetCtx.beginPath();
-        targetCtx.roundRect(-13, -3, 26, 5.5, 2.8);
+        targetCtx.roundRect(-13.5, -3.5, 27, 6.2, 3.1);
         targetCtx.fill();
         targetCtx.beginPath();
-        targetCtx.arc(-15, -23, 3.4, 0, Math.PI * 2);
+        targetCtx.arc(-17, -19, 3.8, 0, Math.PI * 2);
         targetCtx.fill();
         targetCtx.restore();
 
@@ -1087,22 +1183,21 @@
         ctx.restore();
       }
 
-      // Vorschau-Karten im Start-Overlay zeichnen
       function drawPreviews() {
         const gCtx = document.getElementById('previewGirl').getContext('2d');
         const bCtx = document.getElementById('previewBoy').getContext('2d');
-        gCtx.clearRect(0, 0, 72, 72);
-        bCtx.clearRect(0, 0, 72, 72);
+        gCtx.clearRect(0, 0, 96, 96);
+        bCtx.clearRect(0, 0, 96, 96);
 
         gCtx.save();
-        gCtx.translate(40, 64);
-        gCtx.scale(1.25, 1.25);
+        gCtx.translate(50, 86);
+        gCtx.scale(1.38, 1.38);
         drawCharacterFigure(gCtx, 'girl', { showSack: false });
         gCtx.restore();
 
         bCtx.save();
-        bCtx.translate(40, 64);
-        bCtx.scale(1.25, 1.25);
+        bCtx.translate(50, 86);
+        bCtx.scale(1.38, 1.38);
         drawCharacterFigure(bCtx, 'boy', { showSack: false });
         bCtx.restore();
       }
@@ -1331,7 +1426,7 @@
         const tr = level.tree;
         ctx.fillStyle = 'rgba(0,0,0,0.3)';
         ctx.beginPath();
-        ctx.ellipse(tr.x + 34, tr.y + tr.h + 1, 28, 6, 0, 0, Math.PI * 2);
+        ctx.ellipse(tr.x + 34, tr.y + tr.h + 1, 32, 6.5, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = '#5c3c24';
         ctx.fillRect(tr.x + 26, tr.y + tr.h - 20, 16, 20);
@@ -1354,13 +1449,11 @@
         ctx.arc(tr.x + 34, tr.y + 2, 7, 0, Math.PI * 2);
         ctx.fill();
 
+        // Gelieferte Items getrennt: Kugeln hängen am Baum, Geschenke liegen sauber darunter
         const delivered = level.items.filter(it => it.status === 'delivered');
-        const spots = [
-          { dx: 24, dy: 44 }, { dx: 46, dy: 62 }, { dx: 22, dy: 80 }, { dx: 42, dy: 84 }, { dx: 34, dy: 30 }
-        ];
-        delivered.forEach((it, i) => {
-          const sp = spots[i % spots.length];
-          drawItemShape(it.kind, it.color, tr.x + sp.dx, tr.y + sp.dy, 0.68);
+        delivered.forEach((it) => {
+          const sp = getTargetSpotForItem(it, delivered);
+          drawItemShape(it.kind, it.color, tr.x + sp.dx, tr.y + sp.dy, it.kind === 'gift' ? 0.85 : 0.68);
         });
 
         const bobT = Math.sin(performance.now() * 0.005) * 4;
@@ -1370,14 +1463,12 @@
           }
         }
 
-        // Herauspurzelnde Items bei Tee-Treffer
         if (teaHitState) {
           for (const d of teaHitState.dropped) {
             drawItemShape(d.kind, d.color, d.x, d.y, 0.85);
           }
         }
 
-        // Fliegende Items zum Weihnachtsbaum bei Abschluss-Animation
         if (treeAnimState) {
           for (const entry of treeAnimState.animItems) {
             if (entry.done) continue;
