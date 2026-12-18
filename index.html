@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0c1714" />
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" href="./icon-192.png" />
-  <title>Wichtel-Sprung – PWA v18</title>
+  <title>Wichtel-Sprung – PWA v19</title>
   <style>
     :root {
       --bg: #0c1714;
@@ -1068,6 +1068,7 @@
       let treePulse = 0;
 
       let teaHitState = null;
+      let respawnGraceTimer = 0;
       let treeAnimState = null;
       let transitionState = null;
       let toastTimeout = null;
@@ -1318,7 +1319,7 @@
       }
 
       function startTeaHitSequence(kind = 'tea') {
-        if (teaHitState || lost || transitionState) return;
+        if (teaHitState || lost || transitionState || respawnGraceTimer > 0) return;
         if (kind !== 'gap' && activePowerups.shield > 0) {
           spawnParticles(player.x + player.w / 2, player.y + player.h / 2, 10, {
             color: '#f4c95d',
@@ -1434,9 +1435,20 @@
           { kind: 'jump',   x: Math.round(level.worldW * 0.48), y: 6.4 * TILE, taken: false },
           { kind: 'magnet', x: Math.round(level.worldW * 0.72), y: 6.5 * TILE, taken: false }
         ];
-        // Checkpoint-Laterne in der Levelmitte
+        // Checkpoint-Laternen sicher abseits von Feuer/Tee/Lücken platzieren
+        const cpRatio = level.id === 1 ? 0.44 : (level.id === 2 ? 0.41 : 0.39);
+        let cpX = Math.round(level.worldW * cpRatio);
+        const minGapFromHazard = 1.45 * TILE;
+        const minGapFromGap = 1.5 * TILE;
+        for (let attempt = 0; attempt < 18; attempt++) {
+          const hitsHazard = (level.hazards || []).some(h => Math.abs((h.x + h.w / 2) - cpX) < minGapFromHazard);
+          const onFloor = (level.platforms || []).some(p => p.y >= 7.9 * TILE && cpX >= p.x + 28 && cpX <= p.x + p.w - 28);
+          const nearEdge = (level.platforms || []).some(p => p.y >= 7.9 * TILE && (Math.abs(cpX - p.x) < minGapFromGap || Math.abs(cpX - (p.x + p.w)) < minGapFromGap));
+          if (onFloor && !hitsHazard && !nearEdge) break;
+          cpX -= 0.7 * TILE;
+        }
         levelCheckpoints = [
-          { x: Math.round(level.worldW * 0.5), y: 7.05 * TILE, lit: false }
+          { x: cpX, y: 7.05 * TILE, lit: false }
         ];
         checkpoint = { x: level.spawn.x, y: level.spawn.y };
         activePowerups.shield = 0;
@@ -1455,6 +1467,7 @@
         cameraX = 0;
         teaHitState = null;
         treeAnimState = null;
+        respawnGraceTimer = 0;
         particles.length = 0;
         updateHUD();
         showLevelBanner();
@@ -1564,6 +1577,7 @@
         if (flashAlpha > 0) flashAlpha = Math.max(0, flashAlpha - dt * 2.2);
         if (treePulse > 0) treePulse = Math.max(0, treePulse - dt * 1.65);
 
+        if (respawnGraceTimer > 0) respawnGraceTimer = Math.max(0, respawnGraceTimer - dt);
         if (!gameStarted || lost) return;
 
         if (transitionState) {
@@ -1647,6 +1661,7 @@
             player.y = checkpoint ? checkpoint.y : level.spawn.y;
             player.vx = 0;
             player.vy = 0;
+            respawnGraceTimer = 1.6;
             player.scaleX = 1.15;
             player.scaleY = 0.85;
             level.platforms.forEach(p => {
@@ -2858,7 +2873,9 @@
           ctx.stroke();
           ctx.restore();
         }
-        drawWichtel(player);
+        if (respawnGraceTimer <= 0 || Math.floor(respawnGraceTimer * 12) % 2 === 0) {
+          drawWichtel(player);
+        }
 
         for (const pt of particles) {
           ctx.save();
