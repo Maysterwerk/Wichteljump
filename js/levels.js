@@ -406,8 +406,7 @@ window.LEVELS = [
       { kind: 'drone', x: 40.5 * window.TILE, y: 2.4 * window.TILE, w: 38, h: 20, minX: 37.5 * window.TILE, maxX: 47.0 * window.TILE, speed: 130, dir: -1, phase: 1.5 },
       { kind: 'bird', x: 50.5 * window.TILE, y: 2.5 * window.TILE, w: 36, h: 22, minX: 46.5 * window.TILE, maxX: 56.0 * window.TILE, speed: 126, dir: 1, phase: 2.0 }
     ]
-  }
-  ,
+  },
   {
     id: 8,
     name: 'Level 8: Uhrwerk-Glockenturm',
@@ -454,16 +453,16 @@ window.LEVELS = [
       { id: 803, x: 14.1 * window.TILE, y: 3.0 * window.TILE, kind: 'bauble', color: '#72efdd', status: 'world', respawnTimer: 0 },
       { id: 804, x: 17.7 * window.TILE, y: 2.9 * window.TILE, kind: 'gift', color: '#56c2ff', status: 'world', respawnTimer: 0 },
       { id: 805, x: 25.4 * window.TILE, y: 4.0 * window.TILE, kind: 'bauble', color: '#c77dff', status: 'world', respawnTimer: 0 },
-      { id: 806, x: 31.4 * window.TILE, y: 4.2 * window.TILE, kind: 'gift', color: '#9be564', status: 'world', respawnTimer: 0 },
+      { id: 806, x: 30.5 * window.TILE, y: 4.35 * window.TILE, kind: 'gift', color: '#9be564', status: 'world', respawnTimer: 0 },
       { id: 807, x: 35.5 * window.TILE, y: 3.0 * window.TILE, kind: 'bauble', color: '#ff8a5b', status: 'world', respawnTimer: 0 },
-      { id: 808, x: 41.9 * window.TILE, y: 2.5 * window.TILE, kind: 'gift', color: '#f4c95d', status: 'world', respawnTimer: 0 },
+      { id: 808, x: 41.2 * window.TILE, y: 2.65 * window.TILE, kind: 'gift', color: '#f4c95d', status: 'world', respawnTimer: 0 },
       { id: 809, x: 51.5 * window.TILE, y: 3.9 * window.TILE, kind: 'bauble', color: '#4cc9f0', status: 'world', respawnTimer: 0 },
       { id: 810, x: 58.4 * window.TILE, y: 3.2 * window.TILE, kind: 'gift', color: '#ef476f', status: 'world', respawnTimer: 0 }
     ],
     heartBoxes: [
-      { id: 'hb8', x: 31.1 * window.TILE, y: 3.1 * window.TILE, w: 32, h: 32, opened: false, bump: 0 }
+      { id: 'hb8', x: 32.0 * window.TILE, y: 4.35 * window.TILE, w: 32, h: 32, opened: false, bump: 0 }
     ],
-    candyBoost: { x: 41.5 * window.TILE, y: 2.95 * window.TILE, taken: false },
+    candyBoost: { x: 42.65 * window.TILE, y: 2.85 * window.TILE, taken: false },
     movers: [
       { kind: 'bird', x: 21.0 * window.TILE, y: 2.2 * window.TILE, w: 36, h: 22, minX: 18.0 * window.TILE, maxX: 28.0 * window.TILE, speed: 120, dir: 1, phase: 0.4 },
       { kind: 'drone', x: 46.5 * window.TILE, y: 2.1 * window.TILE, w: 38, h: 20, minX: 43.0 * window.TILE, maxX: 52.5 * window.TILE, speed: 128, dir: -1, phase: 1.2 }

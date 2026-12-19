@@ -394,6 +394,19 @@ window.__wichtelBooted = true;
     return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
   }
 
+  function getHazardHitbox(h) {
+    const insetX = h.kind === 'candle'
+      ? Math.min(h.w * 0.28, 12)
+      : Math.min(h.w * 0.24, 15);
+    const insetTop = h.kind === 'candle' ? 4 : 3;
+    return {
+      x: h.x + insetX,
+      y: h.y + insetTop,
+      w: Math.max(8, h.w - insetX * 2),
+      h: Math.max(6, h.h - insetTop)
+    };
+  }
+
   function getCounts() {
     let carried = 0, delivered = 0;
     for (const it of level.items) {
@@ -693,15 +706,21 @@ window.__wichtelBooted = true;
       if (p.bridgeId) { p.active = false; }
     });
     (level.switches || []).forEach(sw => { sw.active = false; });
+    (level.movers || []).forEach(m => { m.dead = false; });
     (level.heartBoxes || []).forEach(hb => {
       hb.opened = false;
       hb.bump = 0;
     });
     level.extraHeartBoxes = [];
     if (DIFFICULTIES[currentDiff].extraHeartBoxes > 0) {
+      const solidPlats = (level.platforms || []).filter(p =>
+        p.type === 'solid' && !p.bridgeId && p.w >= 2.0 * TILE
+      );
+      const p1 = solidPlats[Math.min(1, solidPlats.length - 1)] || { x: level.worldW * 0.32, y: 6.2 * TILE, w: TILE };
+      const p2 = solidPlats[Math.max(0, solidPlats.length - 2)] || { x: level.worldW * 0.68, y: 6.0 * TILE, w: TILE };
       level.extraHeartBoxes.push(
-        { id: 'xhb1', x: Math.round(level.worldW * 0.32), y: 6.2 * TILE, w: 30, h: 30, opened: false, bump: 0 },
-        { id: 'xhb2', x: Math.round(level.worldW * 0.68), y: 6.0 * TILE, w: 30, h: 30, opened: false, bump: 0 }
+        { id: 'xhb1', x: Math.round(p1.x + p1.w * 0.5 - 15), y: Math.round(p1.y - 44), w: 30, h: 30, opened: false, bump: 0 },
+        { id: 'xhb2', x: Math.round(p2.x + p2.w * 0.5 - 15), y: Math.round(p2.y - 44), w: 30, h: 30, opened: false, bump: 0 }
       );
     }
 
@@ -733,6 +752,17 @@ window.__wichtelBooted = true;
         sp.x >= h.x - 0.9 * TILE && sp.x <= h.x + h.w + 0.9 * TILE
       );
       if (hitsHazard) return false;
+      const hitsItem = (level.items || []).some(it =>
+        Math.hypot(sp.x - it.x, sp.y - it.y) < 1.15 * TILE
+      );
+      if (hitsItem) return false;
+      const hitsHB = [...(level.heartBoxes || []), ...(level.extraHeartBoxes || [])].some(hb =>
+        Math.hypot(sp.x - (hb.x + hb.w / 2), sp.y - (hb.y + hb.h / 2)) < 1.15 * TILE
+      );
+      if (hitsHB) return false;
+      if (level.candyBoost && Math.hypot(sp.x - level.candyBoost.x, sp.y - level.candyBoost.y) < 1.15 * TILE) {
+        return false;
+      }
       const nearGap = (level.platforms || []).some(p =>
         p.y >= 7.9 * TILE && (Math.abs(sp.x - p.x) < 1.1 * TILE || Math.abs(sp.x - (p.x + p.w)) < 1.1 * TILE)
       );
@@ -777,7 +807,6 @@ window.__wichtelBooted = true;
       }
       levelCheckpoints = [{ x: cpX, y: 7.05 * TILE, lit: false }];
     } else {
-      // Levels ohne durchgehenden Boden (z.B. Level 8): auf der mittleren festen Plattform verankern
       const solidPlats = (level.platforms || []).filter(p =>
         p.type === 'solid' && !p.bridgeId && p.w >= 2.6 * TILE && p.x > 6 * TILE && p.x < level.worldW - 10 * TILE
       );
@@ -787,7 +816,6 @@ window.__wichtelBooted = true;
         cpPlat = (level.platforms || []).find(p => p.type === 'solid' && !p.bridgeId) || { x: level.spawn.x, y: level.spawn.y + TILE, w: 2 * TILE };
       }
       const cpX = Math.round(cpPlat.x + cpPlat.w * 0.5);
-      // Der Laternenpfosten endet bei cp.y + 47 (cp.y + 42 + 5)
       const cpY = Math.round(cpPlat.y - 47);
       levelCheckpoints = [{ x: cpX, y: cpY, lit: false }];
     }
@@ -1048,6 +1076,13 @@ window.__wichtelBooted = true;
           });
           updateHUD();
         }
+        // Brücke & Schalter beim Respawn nach Herzverlust deaktivieren
+        if (!DIFFICULTIES[currentDiff].keepCarriedOnRespawn) {
+          (level.switches || []).forEach(sw => { sw.active = false; });
+          level.platforms.forEach(p => {
+            if (p.bridgeId) p.active = false;
+          });
+        }
         player.x = checkpoint ? checkpoint.x : level.spawn.x;
         player.y = checkpoint ? checkpoint.y : level.spawn.y;
         player.vx = 0;
@@ -1109,6 +1144,7 @@ window.__wichtelBooted = true;
 
     if (!DIFFICULTIES[currentDiff].disableMovers) {
       for (const m of (level.movers || [])) {
+        if (m.dead) continue;
         m.x += m.dir * (m.speed * DIFFICULTIES[currentDiff].moverSpeedMult) * dt;
         if (m.x <= m.minX) { m.x = m.minX; m.dir = 1; }
         if (m.x + m.w >= m.maxX) { m.x = m.maxX - m.w; m.dir = -1; }
@@ -1158,7 +1194,7 @@ window.__wichtelBooted = true;
     }
 
     for (const h of level.hazards) {
-      if (hit(player, h)) {
+      if (hit(player, getHazardHitbox(h))) {
         if (h.kind === 'jam') {
           player.vx *= 0.45;
           if (!player._jamToastCd || player._jamToastCd <= 0) {
@@ -1173,13 +1209,31 @@ window.__wichtelBooted = true;
     }
     if (player._jamToastCd > 0) player._jamToastCd = Math.max(0, player._jamToastCd - dt);
 
+    // Alle beweglichen Gegner (Maus, Eule, Fledermaus, Brief-Drohne) sind von oben stompbar
     if (!DIFFICULTIES[currentDiff].disableMovers) {
       for (const m of (level.movers || [])) {
+        if (m.dead) continue;
         const bobY = (m.kind === 'bird' || m.kind === 'bat' || m.kind === 'drone') ? Math.sin(performance.now() * 0.007 + m.phase) * 8 : 0;
         const box = { x: m.x + 3, y: m.y + bobY + 2, w: m.w - 6, h: m.h - 4 };
         if (hit(player, box)) {
-          startTeaHitSequence(m.kind);
-          return;
+          const canStomp = player.vy > 0 && (player.y + player.h) <= (box.y + box.h * 0.62);
+          if (canStomp) {
+            m.dead = true;
+            player.vy = -410;
+            player.onGround = false;
+            player.scaleX = 1.22;
+            player.scaleY = 0.78;
+            SFX.pickup();
+            const msg = m.kind === 'mouse'
+              ? '🐭 Maus erwischt!'
+              : (m.kind === 'bat' ? '🦇 Fledermaus erwischt!'
+                : (m.kind === 'drone' ? '🚁 Brief-Drohne erwischt!' : '🦉 Eule erwischt!'));
+            showToast(msg);
+            spawnParticles(box.x + box.w / 2, box.y + box.h / 2, 14, { color: '#ffd166', speedMin: 40, speedMax: 130, gravity: 180 });
+          } else {
+            startTeaHitSequence(m.kind);
+            return;
+          }
         }
       }
     }
@@ -1862,7 +1916,6 @@ window.__wichtelBooted = true;
       }
     } else if (level.id === 7) {
       const nowA = performance.now() * 0.001;
-      // Polarlichter
       for (let i = 0; i < 3; i++) {
         ctx.save();
         ctx.beginPath();
@@ -1877,7 +1930,6 @@ window.__wichtelBooted = true;
         ctx.stroke();
         ctx.restore();
       }
-      // Sterne
       ctx.fillStyle = 'rgba(255,255,255,0.75)';
       for (const s of snowflakes) {
         const sx = ((s.x * 1.1 - cameraX * 0.08) % viewW + viewW) % viewW;
@@ -1888,7 +1940,6 @@ window.__wichtelBooted = true;
       }
     } else if (level.id === 8) {
       const nowG = performance.now() * 0.0005;
-      // Große Zahnräder im Hintergrund (Parallax)
       const gearSpacing = 360;
       const gParallax = -(cameraX * 0.28) % gearSpacing;
       for (let gx = gParallax - gearSpacing; gx < viewW + gearSpacing; gx += gearSpacing) {
@@ -1914,7 +1965,6 @@ window.__wichtelBooted = true;
         }
         ctx.restore();
       }
-      // Leuchtende Uhrwerk-Fenster / Partikel
       ctx.fillStyle = 'rgba(255, 224, 150, 0.35)';
       for (const s of snowflakes) {
         const sx = ((s.x * 1.15 - cameraX * 0.12) % viewW + viewW) % viewW;
@@ -2028,18 +2078,30 @@ window.__wichtelBooted = true;
       ctx.fill();
     }
     if (p.bridgeId && p.active) {
-      const g = ctx.createLinearGradient(0, p.y, 0, p.y + p.h);
-      g.addColorStop(0, '#f4c95d');
-      g.addColorStop(1, '#b47d1e');
-      ctx.fillStyle = g;
+      const plankW = 24;
+      for (let bx = p.x; bx < p.x + p.w; bx += plankW) {
+        const w = Math.min(plankW - 3, p.x + p.w - bx);
+        if (w <= 2) continue;
+        const g = ctx.createLinearGradient(0, p.y, 0, p.y + p.h);
+        g.addColorStop(0, '#e3b25d');
+        g.addColorStop(1, '#8c5823');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.roundRect(bx, p.y, w, p.h, 3);
+        ctx.fill();
+        ctx.strokeStyle = '#fff3b0';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+      ctx.strokeStyle = 'rgba(255, 235, 160, 0.75)';
+      ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.roundRect(p.x, p.y, p.w, p.h, 4);
-      ctx.fill();
-      ctx.strokeStyle = '#fff3b0';
-      ctx.lineWidth = 1.5;
+      ctx.moveTo(p.x, p.y + 2);
+      ctx.lineTo(p.x + p.w, p.y + 2);
       ctx.stroke();
+      ctx.restore();
+      return;
     } else if (p.type === 'moving') {
-      // Messing-/Uhrwerk-Schiene andeuten
       ctx.save();
       ctx.strokeStyle = 'rgba(244, 201, 93, 0.25)';
       ctx.lineWidth = 2;
@@ -2069,7 +2131,6 @@ window.__wichtelBooted = true;
       ctx.strokeStyle = '#fff3b0';
       ctx.lineWidth = 1.5;
       ctx.stroke();
-      // Kleine Nieten & Pfeil-Symbol
       ctx.fillStyle = 'rgba(58, 34, 8, 0.65)';
       ctx.beginPath(); ctx.arc(p.x + 8, p.y + p.h / 2, 2.2, 0, Math.PI * 2); ctx.fill();
       ctx.beginPath(); ctx.arc(p.x + p.w - 8, p.y + p.h / 2, 2.2, 0, Math.PI * 2); ctx.fill();
@@ -2404,7 +2465,6 @@ window.__wichtelBooted = true;
     ctx.save();
     ctx.translate(-cameraX, 0);
 
-    // Wind-/Zugluft-Zonen zeichnen
     const nowW = performance.now() * 0.004;
     for (const wz of (level.windZones || [])) {
       ctx.save();
@@ -2428,21 +2488,40 @@ window.__wichtelBooted = true;
       drawPlatform(p);
     }
 
-    // Glocken-Schalter zeichnen
+    // Verbesserter Glocken-Schalter zeichnen
     for (const sw of (level.switches || [])) {
       ctx.save();
       ctx.translate(sw.x, sw.y);
-      ctx.fillStyle = sw.active ? '#6fe39c' : '#f4c95d';
+      if (!sw.active) {
+        const pulse = 0.32 + Math.sin(performance.now() * 0.006) * 0.16;
+        const glow = ctx.createRadialGradient(0, 0, 4, 0, 0, 28);
+        glow.addColorStop(0, `rgba(255, 209, 102, ${pulse})`);
+        glow.addColorStop(1, 'rgba(255, 209, 102, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(0, 0, 28, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = '#3b2416';
       ctx.beginPath();
-      ctx.arc(0, 0, 14, 0, Math.PI * 2);
+      ctx.roundRect(-16, 10, 32, 7, 3);
       ctx.fill();
-      ctx.strokeStyle = '#fff';
-      ctx.lineWidth = 2;
+      ctx.fillStyle = sw.active ? '#2f9e64' : '#d97706';
+      ctx.strokeStyle = sw.active ? '#a7f3d0' : '#fef08a';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.roundRect(-15, -15, 30, 28, 8);
+      ctx.fill();
       ctx.stroke();
-      ctx.font = '14px system-ui';
+      ctx.font = '15px system-ui';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(sw.active ? '✓' : '🔔', 0, 1);
+      ctx.fillText(sw.active ? '✓' : '🔔', 0, 0);
+      if (!sw.active) {
+        ctx.fillStyle = '#fffbeb';
+        ctx.font = 'bold 8px system-ui';
+        ctx.fillText('BRÜCKE', 0, -21);
+      }
       ctx.restore();
     }
 
@@ -2481,6 +2560,7 @@ window.__wichtelBooted = true;
     }
 
     if (!DIFFICULTIES[currentDiff].disableMovers) for (const m of (level.movers || [])) {
+      if (m.dead) continue;
       const bobY = (m.kind === 'bird' || m.kind === 'bat' || m.kind === 'drone') ? Math.sin(performance.now() * 0.007 + m.phase) * 8 : 0;
       const mx = m.x + m.w / 2;
       const my = m.y + bobY + m.h / 2;
@@ -2512,7 +2592,6 @@ window.__wichtelBooted = true;
         ctx.arc(13.5, 2, 2, 0, Math.PI * 2);
         ctx.fill();
       } else if (m.kind === 'drone') {
-        // Brief-Drohne
         ctx.fillStyle = '#f8fafc';
         ctx.beginPath();
         ctx.roundRect(-14, -6, 28, 16, 3);
@@ -2887,7 +2966,7 @@ window.__wichtelBooted = true;
           transitionState = null;
           stageTransition.classList.remove('show');
           winOverlay.classList.remove('show');
-      finaleCelebration = null;
+          finaleCelebration = null;
           loseOverlay.classList.remove('show');
           startOverlay.classList.remove('show');
           gameStarted = true;
