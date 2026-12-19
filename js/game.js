@@ -299,12 +299,17 @@ window.__wichtelBooted = true;
       fc.overlayShown = true;
       const wt = document.getElementById('winTitle');
       if (wt) wt.textContent = `Alle ${LEVELS.length} Level gemeistert!`;
-      const bonus = lives * 250 + (deaths === 0 ? 500 : 0);
+      const heartBonus = lives * 25;
+      const perfectBonus = deaths === 0 ? 50 : 0;
+      const bonus = heartBonus + perfectBonus;
       score += bonus;
       updateHUD();
       const top = saveHighScore(score, starsCollected, LEVELS.length);
       renderHighScores(top);
-      winDetails.textContent = `Endstand: ${score} Punkte (inkl. +${bonus} Herz-/Perfekt-Bonus) · ${starsCollected} Goldsterne gesammelt!`;
+      const bonusText = perfectBonus > 0
+        ? `+${heartBonus} Herz-Bonus (${lives}×25), +${perfectBonus} Perfekt-Bonus`
+        : `+${heartBonus} Herz-Bonus (${lives}×25)`;
+      winDetails.textContent = `Endstand: ${score} Punkte (${bonusText}) · ${starsCollected} Goldsterne gesammelt!`;
       winOverlay.classList.add('show');
     }
   }
@@ -441,19 +446,6 @@ window.__wichtelBooted = true;
 
   function getCounts() {
     let carried = 0, delivered = 0;
-    for (const st of levelStars) {
-      if (st.taken) continue;
-      const sbox = { x: st.x - 14, y: st.y - 14, w: 28, h: 28 };
-      if (hit(player, sbox)) {
-        st.taken = true;
-        score += 50;
-        starsCollected++;
-        if (SFX.star) SFX.star();
-        spawnParticles(st.x, st.y, 8, { color: '#ffe066', speedMin: 25, speedMax: 85, gravity: 40 });
-        updateHUD();
-      }
-    }
-
     for (const it of level.items) {
       if (it.status === 'carried') carried++;
       if (it.status === 'delivered') delivered++;
@@ -916,7 +908,10 @@ window.__wichtelBooted = true;
   function startLevelTransition(nextIdx) {
     const nextLvl = LEVELS[nextIdx];
     transitionTitle.textContent = nextLvl.name;
-    transitionSub.textContent = nextLvl.vertical ? 'Ab nach oben in die Baumkrone!' : 'Neue Regale, mehr Abenteuer – los geht’s!';
+    const lvlHeartBonus = lives * 5;
+    score += lvlHeartBonus;
+    updateHUD();
+    transitionSub.textContent = `Level-Bonus: +${lvlHeartBonus} Pkt (${lives} Herzen × 5) · Gesamt: ${score} Pkt`;
     stageTransition.classList.add('show');
     transitionState = {
       timer: 0,
@@ -1090,7 +1085,7 @@ window.__wichtelBooted = true;
         if (t >= 1 && !entry.done) {
           entry.done = true;
           entry.item.status = 'delivered';
-          score += 200;
+          score += 20;
           treePulse = Math.min(1.35, treePulse + 0.78);
           SFX.deliverSnap(treeAnimState.animItems.indexOf(entry));
           spawnParticles(entry.targetX, entry.targetY, 14, { color: '#fff3b0', speedMin: 35, speedMax: 115, gravity: 50 });
@@ -1163,8 +1158,19 @@ window.__wichtelBooted = true;
         respawnGraceTimer = 1.6;
         player.scaleX = 1.15;
         player.scaleY = 0.85;
+        const respawnX = checkpoint ? checkpoint.x : level.spawn.x;
+        const respawnY = checkpoint ? checkpoint.y : level.spawn.y;
         level.platforms.forEach(p => {
           if (p.type === 'crumbly') { p.state = 'idle'; p.timer = 0; }
+          if (p.bridgeId) {
+            const behindBridge = level.vertical ? (respawnY > p.y) : (respawnX < p.x + p.w * 0.5);
+            if (behindBridge) {
+              p.active = false;
+              (level.switches || []).forEach(sw => {
+                if (sw.bridgeId === p.bridgeId) sw.active = false;
+              });
+            }
+          }
         });
       }
       updateCamera(dt, viewW);
@@ -1314,7 +1320,7 @@ window.__wichtelBooted = true;
               gravity: 160
             });
             const label = m.kind === 'drone' ? 'Drohne' : (m.kind === 'bat' ? 'Fledermaus' : (m.kind === 'bird' ? 'Eule' : 'Maus'));
-            score += 150; updateHUD(); showToast(`✨ ${label} erwischt! +150`);
+            score += 15; updateHUD(); showToast(`✨ ${label} erwischt! +15`);
             continue;
           }
           startTeaHitSequence(m.kind);
@@ -1382,6 +1388,19 @@ window.__wichtelBooted = true;
         SFX.pickup();
         showToast('🏮 Checkpoint! Items davor gesichert.');
         spawnParticles(cp.x, cp.y, 16, { color: '#ffcf6e', speedMin: 25, speedMax: 95, gravity: 20 });
+      }
+    }
+
+    for (const st of levelStars) {
+      if (st.taken) continue;
+      const sbox = { x: st.x - 16, y: st.y - 16, w: 32, h: 32 };
+      if (hit(player, sbox)) {
+        st.taken = true;
+        score += 5;
+        starsCollected++;
+        if (SFX.star) SFX.star();
+        spawnParticles(st.x, st.y, 8, { color: '#ffe066', speedMin: 25, speedMax: 85, gravity: 40 });
+        updateHUD();
       }
     }
 
@@ -2627,28 +2646,46 @@ window.__wichtelBooted = true;
     }
 
     for (const sw of (level.switches || [])) {
-      const swPulse = sw.active ? 0 : Math.sin(performance.now() * 0.006) * 3;
       ctx.save();
       ctx.translate(sw.x, sw.y);
-      const sg = ctx.createRadialGradient(0, 0, 4, 0, 0, 26 + swPulse);
-      sg.addColorStop(0, sw.active ? 'rgba(111, 227, 156, 0.55)' : 'rgba(255, 214, 102, 0.55)');
-      sg.addColorStop(1, 'rgba(0, 0, 0, 0)');
-      ctx.fillStyle = sg;
-      ctx.beginPath(); ctx.arc(0, 0, 26 + swPulse, 0, Math.PI * 2); ctx.fill();
 
-      // Sockel / Halterung
-      ctx.fillStyle = '#4a321d';
-      ctx.fillRect(-4, 12, 8, 12);
+      // Holz-Steuerkasten / Sockel
+      ctx.fillStyle = '#3b2414';
+      ctx.strokeStyle = '#7a5230';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(-14, 4, 28, 18, 4);
+      ctx.fill();
+      ctx.stroke();
 
-      // Schalter-Scheibe
-      const bg = ctx.createLinearGradient(-14, -14, 14, 14);
-      bg.addColorStop(0, sw.active ? '#86efac' : '#ffe082');
-      bg.addColorStop(1, sw.active ? '#16a34a' : '#ca8a04');
-      ctx.fillStyle = bg;
-      ctx.beginPath(); ctx.arc(0, 0, 16, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.4; ctx.stroke();
-      ctx.font = '15px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(sw.active ? '✓' : '🔔', 0, 1);
+      // Metall-Platte oben
+      ctx.fillStyle = '#64748b';
+      ctx.beginPath();
+      ctx.roundRect(-10, 1, 20, 5, 2);
+      ctx.fill();
+
+      // Kipp-Hebel (links = aus, rechts = an)
+      ctx.save();
+      ctx.translate(0, 2);
+      ctx.rotate(sw.active ? 0.58 : -0.58);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(-2.5, -20, 5, 20);
+      // Hebel-Knauf
+      ctx.fillStyle = sw.active ? '#22c55e' : '#ef4444';
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(0, -21, 6.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      // Kleine Status-LED im Kasten
+      const ledColor = sw.active ? '#4ade80' : '#f87171';
+      ctx.fillStyle = ledColor;
+      ctx.beginPath();
+      ctx.arc(0, 13, 3.2, 0, Math.PI * 2);
+      ctx.fill();
       ctx.restore();
     }
 
@@ -2956,7 +2993,7 @@ window.__wichtelBooted = true;
   }
 
   const verTag = document.getElementById('verTag');
-  if (verTag) verTag.textContent = `v38 · ${LEVELS.length} Level geladen`;
+  if (verTag) verTag.textContent = `v39 · ${LEVELS.length} Level geladen`;
 
   loadLevel(0);
   syncRunLockUI();
