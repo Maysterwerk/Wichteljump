@@ -55,6 +55,10 @@
         playTone(base, base * 1.25, 0.14, 'sine', 0.08, 0);
         playTone(base * 1.5, base * 1.5, 0.18, 'triangle', 0.045, 0.04);
       },
+      star() {
+        playTone(880, 1320, 0.08, 'sine', 0.065, 0);
+        playTone(1320, 1760, 0.1, 'triangle', 0.045, 0.04);
+      },
       stomp() {
         playTone(340, 660, 0.11, 'triangle', 0.085, 0);
         playTone(660, 990, 0.12, 'sine', 0.055, 0.045);
