@@ -1,7 +1,12 @@
-const CACHE_VERSION = 'wichtel-sprung-v30';
+const CACHE_VERSION = 'wichtel-sprung-v31';
 const STATIC_ASSETS = [
   './',
   './index.html',
+  './styles.css',
+  './js/config.js',
+  './js/levels.js',
+  './js/audio.js',
+  './js/game.js',
   './manifest.webmanifest',
   './icon-192.png'
 ];
@@ -10,7 +15,6 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_VERSION).then((cache) => cache.addAll(STATIC_ASSETS))
   );
-  // Aktiviert den neuen Worker sofort, statt auf manuelles Schließen aller Tabs zu warten
   self.skipWaiting();
 });
 
@@ -39,7 +43,6 @@ self.addEventListener('fetch', (event) => {
     url.pathname.endsWith('/index.html');
 
   if (isHtmlNavigation) {
-    // Network-First: frisches index.html holen, bei Offline-Betrieb Fallback aus Cache
     event.respondWith(
       (async () => {
         const cache = await caches.open(CACHE_VERSION);
@@ -47,21 +50,19 @@ self.addEventListener('fetch', (event) => {
           const fresh = await fetch(new Request(request, { cache: 'no-store' }));
           if (fresh && fresh.ok) {
             cache.put('./index.html', fresh.clone());
+            return fresh;
           }
-          return fresh;
-        } catch {
-          return (
-            (await caches.match(request)) ||
-            (await caches.match('./index.html')) ||
-            Response.error()
-          );
-        }
+        } catch {}
+        return (
+          (await caches.match(request)) ||
+          (await caches.match('./index.html')) ||
+          Response.error()
+        );
       })()
     );
     return;
   }
 
-  // Statische Assets (Icons, Manifest, ggf. Audio/Bilder): Cache-First mit Hintergrund-Update
   event.respondWith(
     (async () => {
       const cached = await caches.match(request);
@@ -79,5 +80,3 @@ self.addEventListener('fetch', (event) => {
     })()
   );
 });
-
-// cache bumped to v27
