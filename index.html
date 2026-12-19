@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0c1714" />
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" href="./icon-192.png" />
-  <title>Wichtel-Sprung – PWA v39</title>
+  <title>Wichtel-Sprung – PWA v40</title>
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
@@ -76,6 +76,10 @@
           <span class="ico">🗺️</span>
           <span>Level</span>
         </button>
+        <button class="menu-btn" id="scoreMenuBtn" type="button" style="min-height:44px;white-space:nowrap;">
+          <span class="ico">🏆</span>
+          <span>Top</span>
+        </button>
         <button class="menu-btn" id="padMenuBtn" type="button">
           <span class="ico">🎛️</span>
           <span>Buttons</span>
@@ -118,7 +122,16 @@
     </div>
     <div id="errBanner" class="err-banner"></div>
     <button class="primary-btn" id="startGameBtn" type="button">Los geht’s</button>
-    <div id="verTag" class="ver-tag">v39</div>
+    <div id="verTag" class="ver-tag">v40</div>
+  </div>
+
+  <div class="overlay" id="levelClearOverlay" role="dialog" aria-modal="true" aria-labelledby="levelClearTitle">
+    <h2 id="levelClearTitle">Level geschafft!</h2>
+    <p id="levelClearDetails">Bereit für das nächste Level.</p>
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:8px;">
+      <button class="primary-btn" id="nextLevelBtn" type="button">Weiter</button>
+      <button class="diff-btn" id="levelClearScoresBtn" type="button" style="min-height:44px;padding:0 16px;">🏆 Bestenliste</button>
+    </div>
   </div>
 
   <div class="overlay" id="winOverlay">
@@ -126,6 +139,13 @@
     <p id="winDetails">Der Wichtel hat alle Geschenke an alle Bäume gebracht.</p>
     <div id="highScoreList" style="margin:12px auto 16px;max-width:340px;text-align:left;background:rgba(12,23,20,0.65);border:1px solid rgba(244,201,93,0.35);border-radius:12px;padding:10px 14px;font-size:13px;"></div>
     <button class="primary-btn" id="playAgainBtn" type="button">Nochmal spielen</button>
+  </div>
+
+  <div class="overlay" id="scoreOverlay" role="dialog" aria-modal="true" aria-labelledby="scoreOverlayTitle">
+    <h2 id="scoreOverlayTitle">Bestenliste</h2>
+    <p>Die Top-5-Läufe auf diesem Gerät.</p>
+    <div id="menuHighScoreList" style="margin:12px auto 16px;max-width:340px;text-align:left;background:rgba(12,23,20,0.65);border:1px solid rgba(244,201,93,0.35);border-radius:12px;padding:10px 14px;font-size:13px;"></div>
+    <button class="primary-btn" id="closeScoreBtn" type="button">Schließen</button>
   </div>
 
   <div class="overlay" id="padOverlay">
