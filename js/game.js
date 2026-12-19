@@ -355,6 +355,16 @@ window.__wichtelBooted = true;
       if (Math.abs(player.vx) < 4) player.vx = 0;
     }
 
+    // Wind-/Zugluft-Zonen
+    if (allowInput && level.windZones) {
+      for (const wz of level.windZones) {
+        if (hit(player, wz)) {
+          if (wz.fx) player.x += wz.fx * dt;
+          if (wz.fy) player.vy += wz.fy * dt;
+        }
+      }
+    }
+
     player.vy = Math.min(player.vy + gravity * dt, 780);
     player.x += player.vx * dt;
     player.x = Math.max(0, Math.min(level.worldW - player.w, player.x));
@@ -366,6 +376,7 @@ window.__wichtelBooted = true;
 
     for (const p of level.platforms) {
       if (p.type === 'crumbly' && p.state === 'gone') continue;
+      if (p.bridgeId && !p.active) continue;
       if (hit(player, p)) {
         if (player.vy >= 0 && prevBottom <= p.y + 14) {
           player.y = p.y - player.h;
@@ -467,7 +478,7 @@ window.__wichtelBooted = true;
     if (lives <= 0) {
       showToast('Oh nein – das letzte Herz ist weg!');
     } else {
-      const hitLabel = kind === 'bat' ? 'Erwischt von der Fledermaus!' : (kind === 'bird' ? 'Erwischt von der Eule!' : (kind === 'mouse' ? 'Über die Maus gestolpert!' : (kind === 'gap' ? 'In die Lücke gefallen!' : (kind === 'ember' ? 'Heiße Glut!' : (kind === 'candle' ? 'Heiße Kerze!' : (kind === 'ice' ? 'Eisige Pfütze!' : 'Nasser Tee!'))))));
+      const hitLabel = kind === 'drone' ? 'Erwischt von der Brief-Drohne!' : (kind === 'bat' ? 'Erwischt von der Fledermaus!' : (kind === 'bird' ? 'Erwischt von der Eule!' : (kind === 'mouse' ? 'Über die Maus gestolpert!' : (kind === 'gap' ? 'In die Lücke gefallen!' : (kind === 'ember' ? 'Heiße Glut!' : (kind === 'candle' ? 'Heiße Kerze!' : (kind === 'ice' ? 'Eisige Pfütze!' : 'Nasser Tee!')))))));
       showToast(
         dropped.length > 0
           ? `${hitLabel} −1 Herz · ${dropped.length} Sache${dropped.length === 1 ? '' : 'n'} rausgepurzelt.`
@@ -516,7 +527,9 @@ window.__wichtelBooted = true;
     level.platforms.forEach(p => {
       if (p.type === 'crumbly') { p.state = 'idle'; p.timer = 0; }
       if (p.type === 'spring') { p.bounce = 0; }
+      if (p.bridgeId) { p.active = false; }
     });
+    (level.switches || []).forEach(sw => { sw.active = false; });
     (level.heartBoxes || []).forEach(hb => {
       hb.opened = false;
       hb.bump = 0;
@@ -536,7 +549,7 @@ window.__wichtelBooted = true;
     }
     const candidateSpots = [];
     for (const p of (level.platforms || [])) {
-      if (p.type === 'spring') continue;
+      if (p.type === 'spring' || p.bridgeId) continue;
       const isFloor = p.y >= 7.9 * TILE;
       const startX = p.x + (isFloor ? 3.2 * TILE : p.w * 0.5);
       const endX = p.x + p.w - (isFloor ? 4.5 * TILE : p.w * 0.5);
@@ -630,7 +643,7 @@ window.__wichtelBooted = true;
   function startLevelTransition(nextIdx) {
     const nextLvl = LEVELS[nextIdx];
     transitionTitle.textContent = nextLvl.name;
-    transitionSub.textContent = 'Neue Regale, mehr Tee – los geht’s!';
+    transitionSub.textContent = 'Neue Regale, mehr Abenteuer – los geht’s!';
     stageTransition.classList.add('show');
     transitionState = {
       timer: 0,
@@ -911,6 +924,21 @@ window.__wichtelBooted = true;
 
     applyPlayerPhysics(dt, true);
 
+    // Glocken-Schalter für Brücken
+    for (const sw of (level.switches || [])) {
+      if (sw.active) continue;
+      const sbox = { x: sw.x - 16, y: sw.y - 16, w: 32, h: 32 };
+      if (hit(player, sbox)) {
+        sw.active = true;
+        level.platforms.forEach(p => {
+          if (p.bridgeId === sw.bridgeId) p.active = true;
+        });
+        SFX.bell();
+        showToast('🔔 Glocke geläutet! Brücke aktiviert.');
+        spawnParticles(sw.x, sw.y, 16, { color: '#ffd166', speedMin: 35, speedMax: 120, gravity: 45 });
+      }
+    }
+
     // Vereinheitlichte Herz-Kisten-Schleife
     const allHBs = [...(level.heartBoxes || []), ...(level.extraHeartBoxes || [])];
     for (const hb of allHBs) {
@@ -954,7 +982,7 @@ window.__wichtelBooted = true;
 
     if (!DIFFICULTIES[currentDiff].disableMovers) {
       for (const m of (level.movers || [])) {
-        const bobY = (m.kind === 'bird' || m.kind === 'bat') ? Math.sin(performance.now() * 0.007 + m.phase) * 8 : 0;
+        const bobY = (m.kind === 'bird' || m.kind === 'bat' || m.kind === 'drone') ? Math.sin(performance.now() * 0.007 + m.phase) * 8 : 0;
         const box = { x: m.x + 3, y: m.y + bobY + 2, w: m.w - 6, h: m.h - 4 };
         if (hit(player, box)) {
           startTeaHitSequence(m.kind);
@@ -1064,6 +1092,7 @@ window.__wichtelBooted = true;
     const cx = p.x + p.w / 2;
     for (const pl of level.platforms) {
       if (pl.type === 'crumbly' && pl.state === 'gone') continue;
+      if (pl.bridgeId && !pl.active) continue;
       if (cx >= pl.x && cx <= pl.x + pl.w && pl.y >= p.y + p.h - 4) {
         if (pl.y < shadowY) shadowY = pl.y;
       }
@@ -1080,7 +1109,8 @@ window.__wichtelBooted = true;
 
   function drawSack(carriedItems, bob, pop) {
     const count = carriedItems.length;
-    const fill = Math.min(1, count / 8);
+    const maxItems = Math.max(1, level.items.length);
+    const fill = Math.min(1, count / maxItems);
     const swell = 1 + fill * 0.3 + pop * 0.14;
 
     ctx.save();
@@ -1523,25 +1553,22 @@ window.__wichtelBooted = true;
       }
     } else if (level.id === 5) {
       const nowF = performance.now() * 0.002;
-      // Soft oven glow near floor
       const floorGlow = ctx.createLinearGradient(0, WORLD_H - 130, 0, WORLD_H);
       floorGlow.addColorStop(0, 'rgba(255, 140, 62, 0)');
-      floorGlow.addColorStop(1, 'rgba(255, 130, 50, 0.22)');
+      floorGlow.addColorStop(1, 'rgba(255, 125, 48, 0.18)');
       ctx.fillStyle = floorGlow;
       ctx.fillRect(0, WORLD_H - 130, viewW, 130);
 
-      // Large bright frosted kitchen windows + bakery silhouettes (star/tree/heart cutters)
       const bakeSpacing = 440;
       const bakeOff = -(cameraX * 0.28) % bakeSpacing;
       for (let kx = bakeOff - bakeSpacing; kx < viewW + bakeSpacing; kx += bakeSpacing) {
-        // Frosted daylight kitchen window
         ctx.save();
         ctx.translate(kx + 42, 46);
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+        ctx.fillStyle = 'rgba(155, 198, 224, 0.35)';
         ctx.beginPath();
         ctx.roundRect(0, 0, 150, 116, 10);
         ctx.fill();
-        ctx.strokeStyle = 'rgba(182, 148, 118, 0.7)';
+        ctx.strokeStyle = 'rgba(92, 62, 42, 0.9)';
         ctx.lineWidth = 6;
         ctx.stroke();
         ctx.lineWidth = 3;
@@ -1553,10 +1580,9 @@ window.__wichtelBooted = true;
         ctx.stroke();
         ctx.restore();
 
-        // Warm bakery shelf with cookie-cutter silhouettes (star, heart, tree)
         ctx.save();
         ctx.translate(kx + 225, 102);
-        ctx.fillStyle = 'rgba(186, 142, 102, 0.65)';
+        ctx.fillStyle = 'rgba(122, 84, 56, 0.85)';
         ctx.beginPath();
         ctx.roundRect(0, 0, 175, 10, 4);
         ctx.fill();
@@ -1564,8 +1590,7 @@ window.__wichtelBooted = true;
         ctx.roundRect(0, 74, 175, 10, 4);
         ctx.fill();
 
-        // Star cutter silhouette
-        ctx.strokeStyle = 'rgba(165, 110, 78, 0.55)';
+        ctx.strokeStyle = 'rgba(244, 201, 93, 0.45)';
         ctx.lineWidth = 2.6;
         ctx.beginPath();
         for (let i = 0; i < 10; i++) {
@@ -1579,7 +1604,6 @@ window.__wichtelBooted = true;
         ctx.closePath();
         ctx.stroke();
 
-        // Tree cutter silhouette
         ctx.beginPath();
         ctx.moveTo(96, 20);
         ctx.lineTo(112, 42);
@@ -1591,24 +1615,22 @@ window.__wichtelBooted = true;
         ctx.closePath();
         ctx.stroke();
 
-        // Heart cutter silhouette
         ctx.beginPath();
         ctx.moveTo(148, 56);
         ctx.bezierCurveTo(132, 44, 134, 26, 148, 36);
         ctx.bezierCurveTo(162, 26, 164, 44, 148, 56);
         ctx.stroke();
 
-        // Warm oven front below shelf
-        ctx.fillStyle = 'rgba(255, 145, 70, 0.22)';
+        ctx.fillStyle = 'rgba(42, 26, 18, 0.6)';
         ctx.beginPath();
         ctx.roundRect(22, 128, 130, 88, 10);
         ctx.fill();
-        ctx.strokeStyle = 'rgba(148, 92, 62, 0.45)';
+        ctx.strokeStyle = 'rgba(182, 120, 74, 0.65)';
         ctx.lineWidth = 4;
         ctx.stroke();
         const oGlow = ctx.createRadialGradient(87, 174, 6, 87, 174, 64);
-        oGlow.addColorStop(0, `rgba(255, 152, 68, ${0.42 + Math.sin(nowF * 2.2) * 0.08})`);
-        oGlow.addColorStop(1, 'rgba(255, 152, 68, 0)');
+        oGlow.addColorStop(0, `rgba(255, 148, 62, ${0.42 + Math.sin(nowF * 2.2) * 0.08})`);
+        oGlow.addColorStop(1, 'rgba(255, 148, 62, 0)');
         ctx.fillStyle = oGlow;
         ctx.beginPath();
         ctx.arc(87, 174, 64, 0, Math.PI * 2);
@@ -1616,13 +1638,59 @@ window.__wichtelBooted = true;
         ctx.restore();
       }
 
-      // Gently drifting flour dust
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+      ctx.fillStyle = 'rgba(255, 250, 240, 0.34)';
       for (const s of snowflakes) {
         const fx = ((s.x * 1.15 - cameraX * 0.12) % viewW + viewW) % viewW;
         const fy = (s.y * 0.92 + performance.now() * 0.018 * (s.speed * 0.02 + 0.6)) % WORLD_H;
         ctx.beginPath();
-        ctx.arc(fx, fy, Math.max(1.4, s.r * 1.05), 0, Math.PI * 2);
+        ctx.arc(fx, fy, Math.max(1.2, s.r * 0.95), 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (level.id === 6) {
+      const archSpacing = 400;
+      const archOff = -(cameraX * 0.3) % archSpacing;
+      for (let ax = archOff - archSpacing; ax < viewW + archSpacing; ax += archSpacing) {
+        ctx.fillStyle = 'rgba(18, 30, 44, 0.85)';
+        ctx.fillRect(ax + 30, 0, 26, WORLD_H);
+        ctx.fillStyle = 'rgba(244, 201, 93, 0.14)';
+        ctx.beginPath();
+        ctx.moveTo(ax + 200, 0);
+        ctx.lineTo(ax + 120, 200);
+        ctx.lineTo(ax + 280, 200);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#f4c95d';
+        ctx.beginPath();
+        ctx.roundRect(ax + 184, 16, 32, 10, 4);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(120, 86, 54, 0.45)';
+        ctx.fillRect(ax + 90, WORLD_H - 108, 62, 60);
+        ctx.fillRect(ax + 160, WORLD_H - 84, 48, 36);
+      }
+    } else if (level.id === 7) {
+      const nowA = performance.now() * 0.001;
+      // Polarlichter
+      for (let i = 0; i < 3; i++) {
+        ctx.save();
+        ctx.beginPath();
+        for (let x = 0; x <= viewW; x += 40) {
+          const y = 78 + i * 28 + Math.sin(x * 0.006 + nowA * 0.7 + i * 1.4) * 26;
+          if (x === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = i === 0 ? 'rgba(62, 234, 165, 0.22)' : (i === 1 ? 'rgba(86, 194, 255, 0.2)' : 'rgba(199, 125, 255, 0.18)');
+        ctx.lineWidth = 34;
+        ctx.lineCap = 'round';
+        ctx.stroke();
+        ctx.restore();
+      }
+      // Sterne
+      ctx.fillStyle = 'rgba(255,255,255,0.75)';
+      for (const s of snowflakes) {
+        const sx = ((s.x * 1.1 - cameraX * 0.08) % viewW + viewW) % viewW;
+        const sy = (s.y * 1.1) % (WORLD_H * 0.65);
+        ctx.beginPath();
+        ctx.arc(sx, sy, s.r * 0.85, 0, Math.PI * 2);
         ctx.fill();
       }
     } else {
@@ -1711,6 +1779,15 @@ window.__wichtelBooted = true;
 
   function drawPlatform(p) {
     ctx.save();
+    if (p.bridgeId && !p.active) {
+      ctx.strokeStyle = 'rgba(244, 201, 93, 0.35)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 6]);
+      ctx.strokeRect(p.x, p.y, p.w, p.h);
+      ctx.setLineDash([]);
+      ctx.restore();
+      return;
+    }
     if (p.type === 'crumbly' && p.state === 'shaking') {
       ctx.translate((Math.random() - 0.5) * 4, 0);
     }
@@ -1720,8 +1797,19 @@ window.__wichtelBooted = true;
       ctx.roundRect(p.x + 3, p.y + 6, p.w, p.h, 4);
       ctx.fill();
     }
-    if (p.type === 'solid' || (p.type === 'crumbly' && DIFFICULTIES[currentDiff].disableCrumbly)) {
-      if (level.id === 3) {
+    if (p.bridgeId && p.active) {
+      const g = ctx.createLinearGradient(0, p.y, 0, p.y + p.h);
+      g.addColorStop(0, '#f4c95d');
+      g.addColorStop(1, '#b47d1e');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.roundRect(p.x, p.y, p.w, p.h, 4);
+      ctx.fill();
+      ctx.strokeStyle = '#fff3b0';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    } else if (p.type === 'solid' || (p.type === 'crumbly' && DIFFICULTIES[currentDiff].disableCrumbly)) {
+      if (level.id === 3 || level.id === 7) {
         const g = ctx.createLinearGradient(0, p.y, 0, p.y + p.h);
         g.addColorStop(0, '#5a7894');
         g.addColorStop(0.3, '#3b5670');
@@ -1736,14 +1824,13 @@ window.__wichtelBooted = true;
         ctx.fill();
       } else if (level.id === 5) {
         const g = ctx.createLinearGradient(0, p.y, 0, p.y + p.h);
-        g.addColorStop(0, '#e3bc8c');
-        g.addColorStop(0.35, '#c9945c');
-        g.addColorStop(1, '#9c6b3b');
+        g.addColorStop(0, '#c69258');
+        g.addColorStop(0.35, '#9d6836');
+        g.addColorStop(1, '#6e4520');
         ctx.fillStyle = g;
         ctx.beginPath();
         ctx.roundRect(p.x, p.y, p.w, p.h, 5);
         ctx.fill();
-        // Glossy white sugar icing layer with drips
         ctx.fillStyle = '#fffaf4';
         ctx.beginPath();
         ctx.roundRect(p.x - 1, p.y - 1, p.w + 2, 7, [5, 5, 2, 2]);
@@ -1753,12 +1840,20 @@ window.__wichtelBooted = true;
           ctx.arc(dx, p.y + 6.5, 4.2, 0, Math.PI * 2);
           ctx.fill();
         }
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+        ctx.strokeStyle = 'rgba(72, 42, 18, 0.55)';
         ctx.lineWidth = 1.2;
+        ctx.strokeRect(p.x, p.y, p.w, p.h);
+      } else if (level.id === 6) {
+        const g = ctx.createLinearGradient(0, p.y, 0, p.y + p.h);
+        g.addColorStop(0, '#475569');
+        g.addColorStop(0.4, '#334155');
+        g.addColorStop(1, '#1e293b');
+        ctx.fillStyle = g;
         ctx.beginPath();
-        ctx.moveTo(p.x + 6, p.y + 1.5);
-        ctx.lineTo(p.x + p.w - 6, p.y + 1.5);
-        ctx.stroke();
+        ctx.roundRect(p.x, p.y, p.w, p.h, 4);
+        ctx.fill();
+        ctx.fillStyle = '#f59e0b';
+        ctx.fillRect(p.x, p.y, p.w, 3);
       } else {
         const g = ctx.createLinearGradient(0, p.y, 0, p.y + p.h);
         g.addColorStop(0, '#8d5f3c');
@@ -2028,9 +2123,46 @@ window.__wichtelBooted = true;
     ctx.save();
     ctx.translate(-cameraX, 0);
 
+    // Wind-/Zugluft-Zonen zeichnen
+    const nowW = performance.now() * 0.004;
+    for (const wz of (level.windZones || [])) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(165, 224, 255, 0.08)';
+      ctx.fillRect(wz.x, wz.y, wz.w, wz.h);
+      ctx.strokeStyle = 'rgba(200, 240, 255, 0.36)';
+      ctx.lineWidth = 1.6;
+      for (let i = 0; i < 5; i++) {
+        const px = wz.x + ((nowW * 38 + i * (wz.w / 5)) % wz.w);
+        const py = wz.y + 18 + ((i * 53) % (wz.h - 30));
+        ctx.beginPath();
+        ctx.moveTo(px - 10, py);
+        ctx.lineTo(px + 12, py + (wz.fy < 0 ? -6 : 0));
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
     for (const p of level.platforms) {
       if (p.type === 'crumbly' && p.state === 'gone') continue;
       drawPlatform(p);
+    }
+
+    // Glocken-Schalter zeichnen
+    for (const sw of (level.switches || [])) {
+      ctx.save();
+      ctx.translate(sw.x, sw.y);
+      ctx.fillStyle = sw.active ? '#6fe39c' : '#f4c95d';
+      ctx.beginPath();
+      ctx.arc(0, 0, 14, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.font = '14px system-ui';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(sw.active ? '✓' : '🔔', 0, 1);
+      ctx.restore();
     }
 
     const nowT = performance.now() * 0.004;
@@ -2068,7 +2200,7 @@ window.__wichtelBooted = true;
     }
 
     if (!DIFFICULTIES[currentDiff].disableMovers) for (const m of (level.movers || [])) {
-      const bobY = (m.kind === 'bird' || m.kind === 'bat') ? Math.sin(performance.now() * 0.007 + m.phase) * 8 : 0;
+      const bobY = (m.kind === 'bird' || m.kind === 'bat' || m.kind === 'drone') ? Math.sin(performance.now() * 0.007 + m.phase) * 8 : 0;
       const mx = m.x + m.w / 2;
       const my = m.y + bobY + m.h / 2;
       ctx.save();
@@ -2098,6 +2230,24 @@ window.__wichtelBooted = true;
         ctx.beginPath();
         ctx.arc(13.5, 2, 2, 0, Math.PI * 2);
         ctx.fill();
+      } else if (m.kind === 'drone') {
+        // Brief-Drohne
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath();
+        ctx.roundRect(-14, -6, 28, 16, 3);
+        ctx.fill();
+        ctx.strokeStyle = '#e11d48';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(-14, -6);
+        ctx.lineTo(0, 3);
+        ctx.lineTo(14, -6);
+        ctx.stroke();
+        ctx.fillStyle = '#38bdf8';
+        const propW = 8 + Math.sin(performance.now() * 0.06) * 3;
+        ctx.fillRect(-14 - propW / 2, -11, propW, 2.5);
+        ctx.fillRect(14 - propW / 2, -11, propW, 2.5);
       } else if (m.kind === 'bat') {
         const wing = Math.sin(performance.now() * 0.022 + m.phase) * 11;
         ctx.fillStyle = '#2d2438';

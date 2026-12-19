@@ -43,14 +43,16 @@ window.DIFFICULTIES = {
 };
 window.POWERUP_DUR = { shield: 6.0, jump: 7.5, magnet: 7.0, candy: 4.5 };
 window.BAUBLE_SPOTS = [
-  { dx: 34, dy: 28 },
-  { dx: 22, dy: 52 },
-  { dx: 46, dy: 64 },
-  { dx: 34, dy: 78 }
+  { dx: 34, dy: 24 },
+  { dx: 20, dy: 46 },
+  { dx: 48, dy: 52 },
+  { dx: 28, dy: 70 },
+  { dx: 42, dy: 78 }
 ];
 window.GIFT_SPOTS = [
-  { dx: 10, dy: 103 },
-  { dx: 26, dy: 103 },
-  { dx: 42, dy: 103 },
-  { dx: 58, dy: 103 }
+  { dx: 6, dy: 103 },
+  { dx: 20, dy: 103 },
+  { dx: 34, dy: 103 },
+  { dx: 48, dy: 103 },
+  { dx: 62, dy: 103 }
 ];

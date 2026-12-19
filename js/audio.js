@@ -42,12 +42,16 @@
     SFX: {
       jump() { playTone(260, 520, 0.13, 'triangle', 0.07); },
       spring() { playTone(220, 780, 0.22, 'sine', 0.09); },
+      bell() {
+        playTone(1046.5, 1046.5, 0.28, 'sine', 0.085, 0);
+        playTone(1567.98, 1567.98, 0.22, 'triangle', 0.04, 0.02);
+      },
       pickup() {
         playTone(587.33, 880, 0.09, 'triangle', 0.075, 0);
         playTone(880, 1174.66, 0.11, 'sine', 0.06, 0.055);
       },
       deliverSnap(index = 0) {
-        const base = 523.25 * Math.pow(1.06, Math.min(index, 7));
+        const base = 523.25 * Math.pow(1.06, Math.min(index, 9));
         playTone(base, base * 1.25, 0.14, 'sine', 0.08, 0);
         playTone(base * 1.5, base * 1.5, 0.18, 'triangle', 0.045, 0.04);
       },
