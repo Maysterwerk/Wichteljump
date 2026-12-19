@@ -407,4 +407,66 @@ window.LEVELS = [
       { kind: 'bird', x: 50.5 * window.TILE, y: 2.5 * window.TILE, w: 36, h: 22, minX: 46.5 * window.TILE, maxX: 56.0 * window.TILE, speed: 126, dir: 1, phase: 2.0 }
     ]
   }
+  ,
+  {
+    id: 8,
+    name: 'Level 8: Uhrwerk-Glockenturm',
+    worldW: 66 * window.TILE,
+    bgTop: '#0d0a1a',
+    bgMid: '#1f1636',
+    bgBot: '#35244d',
+    spawn: { x: 1.15 * window.TILE, y: 5.75 * window.TILE },
+    tree: { x: 63.0 * window.TILE, y: 3.7 * window.TILE, w: 68, h: 112 },
+    platforms: [
+      // Startplattform (kein durchgehender Boden!)
+      { x: 0.2 * window.TILE, y: 6.7 * window.TILE, w: 2.8 * window.TILE, h: 18, type: 'solid' },
+
+      // Abschnitt 1: Einstieg mit horizontaler & vertikaler Bewegung
+      { x: 4.4 * window.TILE, y: 6.2 * window.TILE, w: 2.3 * window.TILE, h: 16, type: 'moving', axis: 'x', minX: 4.1 * window.TILE, maxX: 8.1 * window.TILE, speed: 68, dir: 1 },
+      { x: 9.4 * window.TILE, y: 5.5 * window.TILE, w: 2.3 * window.TILE, h: 18, type: 'solid' },
+      { x: 13.0 * window.TILE, y: 5.8 * window.TILE, w: 2.2 * window.TILE, h: 16, type: 'moving', axis: 'y', minY: 3.3 * window.TILE, maxY: 6.5 * window.TILE, speed: 64, dir: -1 },
+      { x: 16.5 * window.TILE, y: 3.9 * window.TILE, w: 2.4 * window.TILE, h: 18, type: 'solid' },
+
+      // Abschnitt 2: Brösel-Zahnrad & horizontale Schaukel über dem Abgrund
+      { x: 20.4 * window.TILE, y: 4.5 * window.TILE, w: 2.1 * window.TILE, h: 16, type: 'crumbly', state: 'idle', timer: 0 },
+      { x: 24.0 * window.TILE, y: 5.0 * window.TILE, w: 2.4 * window.TILE, h: 16, type: 'moving', axis: 'x', minX: 23.6 * window.TILE, maxX: 28.4 * window.TILE, speed: 78, dir: 1 },
+      // Checkpoint-Plattform (sicherer Halt ca. in der Mitte)
+      { x: 29.8 * window.TILE, y: 5.2 * window.TILE, w: 3.2 * window.TILE, h: 18, type: 'solid' },
+
+      // Abschnitt 3: Vertikaler Aufzug + Feder + Schwebebrücke
+      { x: 34.4 * window.TILE, y: 6.1 * window.TILE, w: 2.2 * window.TILE, h: 16, type: 'moving', axis: 'y', minY: 3.4 * window.TILE, maxY: 6.7 * window.TILE, speed: 72, dir: -1 },
+      { x: 37.9 * window.TILE, y: 5.6 * window.TILE, w: 1.5 * window.TILE, h: 16, type: 'spring', bounce: 0 },
+      { x: 40.7 * window.TILE, y: 3.5 * window.TILE, w: 2.4 * window.TILE, h: 18, type: 'solid' },
+      { x: 44.5 * window.TILE, y: 4.4 * window.TILE, w: 2.3 * window.TILE, h: 16, type: 'moving', axis: 'x', minX: 44.2 * window.TILE, maxX: 49.0 * window.TILE, speed: 84, dir: -1 },
+
+      // Abschnitt 4: Finales Uhrwerk-Duo zum Zielbaum
+      { x: 50.4 * window.TILE, y: 4.9 * window.TILE, w: 2.2 * window.TILE, h: 18, type: 'solid' },
+      { x: 53.9 * window.TILE, y: 5.7 * window.TILE, w: 2.2 * window.TILE, h: 16, type: 'moving', axis: 'y', minY: 3.1 * window.TILE, maxY: 6.2 * window.TILE, speed: 76, dir: 1 },
+      { x: 57.4 * window.TILE, y: 4.3 * window.TILE, w: 2.1 * window.TILE, h: 16, type: 'moving', axis: 'x', minX: 57.0 * window.TILE, maxX: 60.6 * window.TILE, speed: 74, dir: 1 },
+      // Zielplattform
+      { x: 61.2 * window.TILE, y: 6.0 * window.TILE, w: 4.4 * window.TILE, h: 18, type: 'solid' }
+    ],
+    hazards: [],
+    switches: [],
+    items: [
+      { id: 801, x: 5.55 * window.TILE, y: 5.2 * window.TILE, kind: 'bauble', color: '#ffd166', status: 'world', respawnTimer: 0 },
+      { id: 802, x: 10.55 * window.TILE, y: 4.5 * window.TILE, kind: 'gift', color: '#ff5d8f', status: 'world', respawnTimer: 0 },
+      { id: 803, x: 14.1 * window.TILE, y: 3.0 * window.TILE, kind: 'bauble', color: '#72efdd', status: 'world', respawnTimer: 0 },
+      { id: 804, x: 17.7 * window.TILE, y: 2.9 * window.TILE, kind: 'gift', color: '#56c2ff', status: 'world', respawnTimer: 0 },
+      { id: 805, x: 25.4 * window.TILE, y: 4.0 * window.TILE, kind: 'bauble', color: '#c77dff', status: 'world', respawnTimer: 0 },
+      { id: 806, x: 31.4 * window.TILE, y: 4.2 * window.TILE, kind: 'gift', color: '#9be564', status: 'world', respawnTimer: 0 },
+      { id: 807, x: 35.5 * window.TILE, y: 3.0 * window.TILE, kind: 'bauble', color: '#ff8a5b', status: 'world', respawnTimer: 0 },
+      { id: 808, x: 41.9 * window.TILE, y: 2.5 * window.TILE, kind: 'gift', color: '#f4c95d', status: 'world', respawnTimer: 0 },
+      { id: 809, x: 51.5 * window.TILE, y: 3.9 * window.TILE, kind: 'bauble', color: '#4cc9f0', status: 'world', respawnTimer: 0 },
+      { id: 810, x: 58.4 * window.TILE, y: 3.2 * window.TILE, kind: 'gift', color: '#ef476f', status: 'world', respawnTimer: 0 }
+    ],
+    heartBoxes: [
+      { id: 'hb8', x: 31.1 * window.TILE, y: 3.1 * window.TILE, w: 32, h: 32, opened: false, bump: 0 }
+    ],
+    candyBoost: { x: 41.5 * window.TILE, y: 2.95 * window.TILE, taken: false },
+    movers: [
+      { kind: 'bird', x: 21.0 * window.TILE, y: 2.2 * window.TILE, w: 36, h: 22, minX: 18.0 * window.TILE, maxX: 28.0 * window.TILE, speed: 120, dir: 1, phase: 0.4 },
+      { kind: 'drone', x: 46.5 * window.TILE, y: 2.1 * window.TILE, w: 38, h: 20, minX: 43.0 * window.TILE, maxX: 52.5 * window.TILE, speed: 128, dir: -1, phase: 1.2 }
+    ]
+  }
 ];

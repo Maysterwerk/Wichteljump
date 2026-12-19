@@ -374,12 +374,14 @@ window.__wichtelBooted = true;
     const prevBottom = player.y + player.h;
     player.y += player.vy * dt;
 
+    let standingMoving = null;
     for (const p of level.platforms) {
       if (p.type === 'crumbly' && p.state === 'gone') continue;
       if (p.bridgeId && !p.active) continue;
       if (hit(player, p)) {
-        if (player.vy >= 0 && prevBottom <= p.y + 14) {
+        if (player.vy >= 0 && prevBottom <= p.y + 16) {
           player.y = p.y - player.h;
+          if (p.type === 'moving') standingMoving = p;
           if (p.type === 'spring' && allowInput) {
             player.vy = -660;
             p.bounce = 1;
@@ -409,6 +411,10 @@ window.__wichtelBooted = true;
             }
             player.vy = 0;
             player.onGround = true;
+            if (standingMoving) {
+              player.x += (standingMoving.dx || 0);
+              player.y += (standingMoving.dy || 0);
+            }
             if (allowInput && p.type === 'crumbly' && !DIFFICULTIES[currentDiff].disableCrumbly && p.state === 'idle') {
               p.state = 'shaking';
               p.timer = DIFFICULTIES[currentDiff].crumblyHold;
@@ -527,6 +533,11 @@ window.__wichtelBooted = true;
     level.platforms.forEach(p => {
       if (p.type === 'crumbly') { p.state = 'idle'; p.timer = 0; }
       if (p.type === 'spring') { p.bounce = 0; }
+      if (p.type === 'moving') {
+        if (p.homeX === undefined) p.homeX = p.x;
+        if (p.homeY === undefined) p.homeY = p.y;
+        p.x = p.homeX; p.y = p.homeY; p.dx = 0; p.dy = 0;
+      }
       if (p.bridgeId) { p.active = false; }
     });
     (level.switches || []).forEach(sw => { sw.active = false; });
@@ -911,6 +922,22 @@ window.__wichtelBooted = true;
       }
       if (p.type === 'spring' && p.bounce > 0) {
         p.bounce = Math.max(0, p.bounce - dt * 5);
+      }
+      if (p.type === 'moving') {
+        const oldX = p.x, oldY = p.y;
+        const speedMult = DIFFICULTIES[currentDiff].disableMovers ? 0.45 : (DIFFICULTIES[currentDiff].moverSpeedMult || 1.0);
+        const step = (p.speed || 70) * speedMult * dt;
+        if (p.axis === 'x') {
+          p.x += p.dir * step;
+          if (p.x <= p.minX) { p.x = p.minX; p.dir = 1; }
+          if (p.x + p.w >= p.maxX) { p.x = p.maxX - p.w; p.dir = -1; }
+        } else if (p.axis === 'y') {
+          p.y += p.dir * step;
+          if (p.y <= p.minY) { p.y = p.minY; p.dir = 1; }
+          if (p.y >= p.maxY) { p.y = p.maxY; p.dir = -1; }
+        }
+        p.dx = p.x - oldX;
+        p.dy = p.y - oldY;
       }
     }
 
@@ -1693,6 +1720,43 @@ window.__wichtelBooted = true;
         ctx.arc(sx, sy, s.r * 0.85, 0, Math.PI * 2);
         ctx.fill();
       }
+    } else if (level.id === 8) {
+      const nowG = performance.now() * 0.0005;
+      // Große Zahnräder im Hintergrund (Parallax)
+      const gearSpacing = 360;
+      const gParallax = -(cameraX * 0.28) % gearSpacing;
+      for (let gx = gParallax - gearSpacing; gx < viewW + gearSpacing; gx += gearSpacing) {
+        const gy = WORLD_H * 0.48;
+        ctx.save();
+        ctx.translate(gx + 140, gy);
+        ctx.rotate(nowG * (Math.floor(gx) % 2 === 0 ? 1 : -1));
+        ctx.strokeStyle = 'rgba(244, 201, 93, 0.14)';
+        ctx.lineWidth = 14;
+        ctx.beginPath();
+        ctx.arc(0, 0, 86, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.arc(0, 0, 56, 0, Math.PI * 2);
+        ctx.stroke();
+        for (let t = 0; t < 12; t++) {
+          ctx.save();
+          ctx.rotate((t / 12) * Math.PI * 2);
+          ctx.fillStyle = 'rgba(244, 201, 93, 0.15)';
+          ctx.fillRect(-10, -104, 20, 22);
+          ctx.restore();
+        }
+        ctx.restore();
+      }
+      // Leuchtende Uhrwerk-Fenster / Partikel
+      ctx.fillStyle = 'rgba(255, 224, 150, 0.35)';
+      for (const s of snowflakes) {
+        const sx = ((s.x * 1.15 - cameraX * 0.12) % viewW + viewW) % viewW;
+        const sy = (s.y * 1.2 + Math.sin(nowG * 4 + s.x) * 8) % WORLD_H;
+        ctx.beginPath();
+        ctx.arc(sx, sy, s.r * 0.85, 0, Math.PI * 2);
+        ctx.fill();
+      }
     } else {
       const nowF = performance.now() * 0.005;
       const archSpacing = 480;
@@ -1808,6 +1872,46 @@ window.__wichtelBooted = true;
       ctx.strokeStyle = '#fff3b0';
       ctx.lineWidth = 1.5;
       ctx.stroke();
+    } else if (p.type === 'moving') {
+      // Messing-/Uhrwerk-Schiene andeuten
+      ctx.save();
+      ctx.strokeStyle = 'rgba(244, 201, 93, 0.25)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5, 5]);
+      if (p.axis === 'x') {
+        ctx.beginPath();
+        ctx.moveTo(p.minX + 6, p.y + p.h / 2);
+        ctx.lineTo(p.maxX - 6, p.y + p.h / 2);
+        ctx.stroke();
+      } else if (p.axis === 'y') {
+        ctx.beginPath();
+        ctx.moveTo(p.x + p.w / 2, p.minY + 6);
+        ctx.lineTo(p.x + p.w / 2, p.maxY + p.h - 6);
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+      ctx.restore();
+
+      const g = ctx.createLinearGradient(0, p.y, 0, p.y + p.h);
+      g.addColorStop(0, '#f4c95d');
+      g.addColorStop(0.35, '#c69236');
+      g.addColorStop(1, '#7a5219');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.roundRect(p.x, p.y, p.w, p.h, 5);
+      ctx.fill();
+      ctx.strokeStyle = '#fff3b0';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      // Kleine Nieten & Pfeil-Symbol
+      ctx.fillStyle = 'rgba(58, 34, 8, 0.65)';
+      ctx.beginPath(); ctx.arc(p.x + 8, p.y + p.h / 2, 2.2, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(p.x + p.w - 8, p.y + p.h / 2, 2.2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff9db';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(p.axis === 'y' ? '⇅' : '⇄', p.x + p.w / 2, p.y + p.h / 2 + 0.5);
     } else if (p.type === 'solid' || (p.type === 'crumbly' && DIFFICULTIES[currentDiff].disableCrumbly)) {
       if (level.id === 3 || level.id === 7) {
         const g = ctx.createLinearGradient(0, p.y, 0, p.y + p.h);
@@ -1843,6 +1947,17 @@ window.__wichtelBooted = true;
         ctx.strokeStyle = 'rgba(72, 42, 18, 0.55)';
         ctx.lineWidth = 1.2;
         ctx.strokeRect(p.x, p.y, p.w, p.h);
+      } else if (level.id === 8) {
+        const g = ctx.createLinearGradient(0, p.y, 0, p.y + p.h);
+        g.addColorStop(0, '#4a3d66');
+        g.addColorStop(0.4, '#32284a');
+        g.addColorStop(1, '#1f1830');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.roundRect(p.x, p.y, p.w, p.h, 4);
+        ctx.fill();
+        ctx.fillStyle = '#f4c95d';
+        ctx.fillRect(p.x, p.y, p.w, 3);
       } else if (level.id === 6) {
         const g = ctx.createLinearGradient(0, p.y, 0, p.y + p.h);
         g.addColorStop(0, '#475569');
