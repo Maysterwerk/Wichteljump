@@ -417,32 +417,21 @@ window.LEVELS = [
     spawn: { x: 1.15 * window.TILE, y: 5.75 * window.TILE },
     tree: { x: 63.0 * window.TILE, y: 3.7 * window.TILE, w: 68, h: 112 },
     platforms: [
-      // Startplattform (kein durchgehender Boden!)
       { x: 0.2 * window.TILE, y: 6.7 * window.TILE, w: 2.8 * window.TILE, h: 18, type: 'solid' },
-
-      // Abschnitt 1: Einstieg mit horizontaler & vertikaler Bewegung
       { x: 4.4 * window.TILE, y: 6.2 * window.TILE, w: 2.3 * window.TILE, h: 16, type: 'moving', axis: 'x', minX: 4.1 * window.TILE, maxX: 8.1 * window.TILE, speed: 68, dir: 1 },
       { x: 9.4 * window.TILE, y: 5.5 * window.TILE, w: 2.3 * window.TILE, h: 18, type: 'solid' },
       { x: 13.0 * window.TILE, y: 5.8 * window.TILE, w: 2.2 * window.TILE, h: 16, type: 'moving', axis: 'y', minY: 3.3 * window.TILE, maxY: 6.5 * window.TILE, speed: 64, dir: -1 },
       { x: 16.5 * window.TILE, y: 3.9 * window.TILE, w: 2.4 * window.TILE, h: 18, type: 'solid' },
-
-      // Abschnitt 2: Brösel-Zahnrad & horizontale Schaukel über dem Abgrund
       { x: 20.4 * window.TILE, y: 4.5 * window.TILE, w: 2.1 * window.TILE, h: 16, type: 'crumbly', state: 'idle', timer: 0 },
       { x: 24.0 * window.TILE, y: 5.0 * window.TILE, w: 2.4 * window.TILE, h: 16, type: 'moving', axis: 'x', minX: 23.6 * window.TILE, maxX: 28.4 * window.TILE, speed: 78, dir: 1 },
-      // Checkpoint-Plattform (sicherer Halt ca. in der Mitte)
       { x: 29.8 * window.TILE, y: 5.2 * window.TILE, w: 3.2 * window.TILE, h: 18, type: 'solid' },
-
-      // Abschnitt 3: Vertikaler Aufzug + Feder + Schwebebrücke
       { x: 34.4 * window.TILE, y: 6.1 * window.TILE, w: 2.2 * window.TILE, h: 16, type: 'moving', axis: 'y', minY: 3.4 * window.TILE, maxY: 6.7 * window.TILE, speed: 72, dir: -1 },
       { x: 37.9 * window.TILE, y: 5.6 * window.TILE, w: 1.5 * window.TILE, h: 16, type: 'spring', bounce: 0 },
       { x: 40.7 * window.TILE, y: 3.5 * window.TILE, w: 2.4 * window.TILE, h: 18, type: 'solid' },
       { x: 44.5 * window.TILE, y: 4.4 * window.TILE, w: 2.3 * window.TILE, h: 16, type: 'moving', axis: 'x', minX: 44.2 * window.TILE, maxX: 49.0 * window.TILE, speed: 84, dir: -1 },
-
-      // Abschnitt 4: Finales Uhrwerk-Duo zum Zielbaum
       { x: 50.4 * window.TILE, y: 4.9 * window.TILE, w: 2.2 * window.TILE, h: 18, type: 'solid' },
       { x: 53.9 * window.TILE, y: 5.7 * window.TILE, w: 2.2 * window.TILE, h: 16, type: 'moving', axis: 'y', minY: 3.1 * window.TILE, maxY: 6.2 * window.TILE, speed: 76, dir: 1 },
       { x: 57.4 * window.TILE, y: 4.3 * window.TILE, w: 2.1 * window.TILE, h: 16, type: 'moving', axis: 'x', minX: 57.0 * window.TILE, maxX: 60.6 * window.TILE, speed: 74, dir: 1 },
-      // Zielplattform
       { x: 61.2 * window.TILE, y: 6.0 * window.TILE, w: 4.4 * window.TILE, h: 18, type: 'solid' }
     ],
     hazards: [],
@@ -453,19 +442,143 @@ window.LEVELS = [
       { id: 803, x: 14.1 * window.TILE, y: 3.0 * window.TILE, kind: 'bauble', color: '#72efdd', status: 'world', respawnTimer: 0 },
       { id: 804, x: 17.7 * window.TILE, y: 2.9 * window.TILE, kind: 'gift', color: '#56c2ff', status: 'world', respawnTimer: 0 },
       { id: 805, x: 25.4 * window.TILE, y: 4.0 * window.TILE, kind: 'bauble', color: '#c77dff', status: 'world', respawnTimer: 0 },
-      { id: 806, x: 30.5 * window.TILE, y: 4.35 * window.TILE, kind: 'gift', color: '#9be564', status: 'world', respawnTimer: 0 },
+      { id: 806, x: 31.4 * window.TILE, y: 4.2 * window.TILE, kind: 'gift', color: '#9be564', status: 'world', respawnTimer: 0 },
       { id: 807, x: 35.5 * window.TILE, y: 3.0 * window.TILE, kind: 'bauble', color: '#ff8a5b', status: 'world', respawnTimer: 0 },
-      { id: 808, x: 41.2 * window.TILE, y: 2.65 * window.TILE, kind: 'gift', color: '#f4c95d', status: 'world', respawnTimer: 0 },
+      { id: 808, x: 41.9 * window.TILE, y: 2.5 * window.TILE, kind: 'gift', color: '#f4c95d', status: 'world', respawnTimer: 0 },
       { id: 809, x: 51.5 * window.TILE, y: 3.9 * window.TILE, kind: 'bauble', color: '#4cc9f0', status: 'world', respawnTimer: 0 },
       { id: 810, x: 58.4 * window.TILE, y: 3.2 * window.TILE, kind: 'gift', color: '#ef476f', status: 'world', respawnTimer: 0 }
     ],
     heartBoxes: [
-      { id: 'hb8', x: 32.0 * window.TILE, y: 4.35 * window.TILE, w: 32, h: 32, opened: false, bump: 0 }
+      { id: 'hb8', x: 31.1 * window.TILE, y: 3.1 * window.TILE, w: 32, h: 32, opened: false, bump: 0 }
     ],
-    candyBoost: { x: 42.65 * window.TILE, y: 2.85 * window.TILE, taken: false },
+    candyBoost: { x: 41.5 * window.TILE, y: 2.95 * window.TILE, taken: false },
     movers: [
       { kind: 'bird', x: 21.0 * window.TILE, y: 2.2 * window.TILE, w: 36, h: 22, minX: 18.0 * window.TILE, maxX: 28.0 * window.TILE, speed: 120, dir: 1, phase: 0.4 },
       { kind: 'drone', x: 46.5 * window.TILE, y: 2.1 * window.TILE, w: 38, h: 20, minX: 43.0 * window.TILE, maxX: 52.5 * window.TILE, speed: 128, dir: -1, phase: 1.2 }
+    ]
+  },
+  {
+    id: 9,
+    name: 'Level 9: Der uralte Wunschbaum',
+    vertical: true,
+    worldW: 20 * window.TILE,
+    worldH: 26 * window.TILE,
+    bgTop: '#081812',
+    bgMid: '#122f22',
+    bgBot: '#1d402f',
+    spawn: { x: 9.6 * window.TILE, y: 23.8 * window.TILE },
+    tree: { x: 9.3 * window.TILE, y: 1.3 * window.TILE, w: 68, h: 112 },
+    platforms: [
+      // Waldboden am Stammfuß
+      { x: 0, y: 24.8 * window.TILE, w: 20 * window.TILE, h: 1.2 * window.TILE, type: 'solid', branch: false },
+      // Aufstieg über Äste (mit oneWay: true von unten durchspringbar)
+      { x: 4.5 * window.TILE, y: 23.1 * window.TILE, w: 4.2 * window.TILE, h: 16, type: 'solid', branch: true, oneWay: true },
+      { x: 11.2 * window.TILE, y: 22.0 * window.TILE, w: 4.0 * window.TILE, h: 16, type: 'solid', branch: true, oneWay: true },
+      { x: 6.2 * window.TILE, y: 20.6 * window.TILE, w: 4.2 * window.TILE, h: 16, type: 'solid', branch: true, oneWay: true },
+      { x: 2.2 * window.TILE, y: 19.3 * window.TILE, w: 3.4 * window.TILE, h: 16, type: 'crumbly', branch: true, oneWay: true, state: 'idle', timer: 0 },
+      { x: 11.0 * window.TILE, y: 19.1 * window.TILE, w: 1.5 * window.TILE, h: 16, type: 'spring', bounce: 0, branch: false, oneWay: true },
+      { x: 7.0 * window.TILE, y: 17.5 * window.TILE, w: 4.6 * window.TILE, h: 16, type: 'solid', branch: true, oneWay: true },
+      { x: 13.0 * window.TILE, y: 16.4 * window.TILE, w: 3.8 * window.TILE, h: 16, type: 'crumbly', branch: true, oneWay: true, state: 'idle', timer: 0 },
+      // Mittlerer Hauptast (Checkpoint-Plattform)
+      { x: 7.2 * window.TILE, y: 14.8 * window.TILE, w: 5.6 * window.TILE, h: 18, type: 'solid', branch: true, oneWay: true },
+      { x: 2.4 * window.TILE, y: 13.5 * window.TILE, w: 3.6 * window.TILE, h: 16, type: 'solid', branch: true, oneWay: true },
+      { x: 13.5 * window.TILE, y: 13.3 * window.TILE, w: 3.8 * window.TILE, h: 16, type: 'solid', branch: true, oneWay: true },
+      { x: 6.4 * window.TILE, y: 11.9 * window.TILE, w: 4.0 * window.TILE, h: 16, type: 'crumbly', branch: true, oneWay: true, state: 'idle', timer: 0 },
+      // Licht-Ranken-Brücke (per Glocke aktivierbar)
+      { x: 10.6 * window.TILE, y: 11.4 * window.TILE, w: 3.8 * window.TILE, h: 16, type: 'solid', branch: true, oneWay: true, bridgeId: 'b9_1', active: false },
+      { x: 12.2 * window.TILE, y: 9.8 * window.TILE, w: 1.5 * window.TILE, h: 16, type: 'spring', bounce: 0, branch: false, oneWay: true },
+      { x: 7.0 * window.TILE, y: 8.6 * window.TILE, w: 4.2 * window.TILE, h: 16, type: 'solid', branch: true, oneWay: true },
+      { x: 2.8 * window.TILE, y: 7.4 * window.TILE, w: 3.8 * window.TILE, h: 16, type: 'solid', branch: true, oneWay: true },
+      { x: 12.8 * window.TILE, y: 6.8 * window.TILE, w: 4.0 * window.TILE, h: 16, type: 'solid', branch: true, oneWay: true },
+      { x: 6.6 * window.TILE, y: 5.5 * window.TILE, w: 4.2 * window.TILE, h: 16, type: 'moving', axis: 'x', minX: 4.8 * window.TILE, maxX: 13.8 * window.TILE, speed: 62, dir: 1, oneWay: true },
+      // Wipfel-Plattform für den Zielbaum
+      { x: 6.8 * window.TILE, y: 3.63 * window.TILE, w: 6.4 * window.TILE, h: 18, type: 'solid', branch: true, oneWay: true }
+    ],
+    hazards: [],
+    switches: [
+      { id: 'sw9_1', bridgeId: 'b9_1', x: 3.8 * window.TILE, y: 12.4 * window.TILE, active: false }
+    ],
+    items: [
+      { id: 901, x: 6.6 * window.TILE, y: 22.1 * window.TILE, kind: 'bauble', color: '#ffd166', status: 'world', respawnTimer: 0 },
+      { id: 902, x: 13.2 * window.TILE, y: 21.0 * window.TILE, kind: 'gift', color: '#ff5d8f', status: 'world', respawnTimer: 0 },
+      { id: 903, x: 3.8 * window.TILE, y: 18.2 * window.TILE, kind: 'bauble', color: '#72efdd', status: 'world', respawnTimer: 0 },
+      { id: 904, x: 14.9 * window.TILE, y: 15.3 * window.TILE, kind: 'gift', color: '#56c2ff', status: 'world', respawnTimer: 0 },
+      { id: 905, x: 15.2 * window.TILE, y: 12.2 * window.TILE, kind: 'bauble', color: '#c77dff', status: 'world', respawnTimer: 0 },
+      { id: 906, x: 8.4 * window.TILE, y: 10.9 * window.TILE, kind: 'gift', color: '#9be564', status: 'world', respawnTimer: 0 },
+      { id: 907, x: 4.6 * window.TILE, y: 6.3 * window.TILE, kind: 'bauble', color: '#ff8a5b', status: 'world', respawnTimer: 0 },
+      { id: 908, x: 14.8 * window.TILE, y: 5.7 * window.TILE, kind: 'gift', color: '#4cc9f0', status: 'world', respawnTimer: 0 }
+    ],
+    heartBoxes: [
+      { id: 'hb9', x: 9.7 * window.TILE, y: 13.0 * window.TILE, w: 32, h: 32, opened: false, bump: 0 }
+    ],
+    movers: [
+      { kind: 'bird', x: 6.5 * window.TILE, y: 16.0 * window.TILE, w: 36, h: 22, minX: 2.0 * window.TILE, maxX: 16.5 * window.TILE, speed: 94, dir: 1, phase: 0.3 },
+      { kind: 'bird', x: 12.0 * window.TILE, y: 9.0 * window.TILE, w: 36, h: 22, minX: 3.0 * window.TILE, maxX: 17.0 * window.TILE, speed: 106, dir: -1, phase: 1.5 }
+    ]
+  },
+  {
+    id: 10,
+    name: 'Level 10: Schlitten-Dächer & Nordpol-Express',
+    worldW: 68 * window.TILE,
+    bgTop: '#060c1d',
+    bgMid: '#122447',
+    bgBot: '#1d3763',
+    spawn: { x: 1.2 * window.TILE, y: 7 * window.TILE },
+    tree: { x: 64.5 * window.TILE, y: 5.7 * window.TILE, w: 68, h: 112 },
+    platforms: [
+      { x: 0, y: 8 * window.TILE, w: 17.0 * window.TILE, h: 1 * window.TILE, type: 'solid' },
+      { x: 20.5 * window.TILE, y: 8 * window.TILE, w: 16.5 * window.TILE, h: 1 * window.TILE, type: 'solid' },
+      { x: 41.0 * window.TILE, y: 8 * window.TILE, w: 14.0 * window.TILE, h: 1 * window.TILE, type: 'solid' },
+      { x: 58.2 * window.TILE, y: 8 * window.TILE, w: 9.8 * window.TILE, h: 1 * window.TILE, type: 'solid' },
+      // Giebel- & Dachplattformen
+      { x: 3.2 * window.TILE, y: 6.2 * window.TILE, w: 2.6 * window.TILE, h: 18, type: 'solid' },
+      { x: 7.0 * window.TILE, y: 4.9 * window.TILE, w: 2.3 * window.TILE, h: 16, type: 'crumbly', state: 'idle', timer: 0 },
+      { x: 11.2 * window.TILE, y: 7.65 * window.TILE, w: 1.4 * window.TILE, h: 16, type: 'spring', bounce: 0 },
+      { x: 13.4 * window.TILE, y: 5.0 * window.TILE, w: 2.6 * window.TILE, h: 18, type: 'solid' },
+      { x: 17.4 * window.TILE, y: 6.0 * window.TILE, w: 2.4 * window.TILE, h: 16, type: 'moving', axis: 'x', minX: 17.1 * window.TILE, maxX: 20.4 * window.TILE, speed: 68, dir: 1 },
+      { x: 23.0 * window.TILE, y: 5.1 * window.TILE, w: 2.6 * window.TILE, h: 18, type: 'solid' },
+      { x: 26.8 * window.TILE, y: 3.8 * window.TILE, w: 2.2 * window.TILE, h: 16, type: 'crumbly', state: 'idle', timer: 0 },
+      { x: 30.8 * window.TILE, y: 5.3 * window.TILE, w: 2.6 * window.TILE, h: 18, type: 'solid' },
+      { x: 34.4 * window.TILE, y: 7.65 * window.TILE, w: 1.4 * window.TILE, h: 16, type: 'spring', bounce: 0 },
+      { x: 37.3 * window.TILE, y: 4.9 * window.TILE, w: 2.6 * window.TILE, h: 16, type: 'moving', axis: 'x', minX: 37.0 * window.TILE, maxX: 40.9 * window.TILE, speed: 78, dir: -1 },
+      { x: 43.2 * window.TILE, y: 4.7 * window.TILE, w: 2.5 * window.TILE, h: 18, type: 'solid' },
+      { x: 47.0 * window.TILE, y: 3.7 * window.TILE, w: 2.2 * window.TILE, h: 16, type: 'crumbly', state: 'idle', timer: 0 },
+      { x: 50.8 * window.TILE, y: 5.0 * window.TILE, w: 2.6 * window.TILE, h: 18, type: 'solid' },
+      { x: 55.2 * window.TILE, y: 6.1 * window.TILE, w: 2.4 * window.TILE, h: 16, type: 'moving', axis: 'y', minY: 4.1 * window.TILE, maxY: 6.6 * window.TILE, speed: 66, dir: -1 },
+      { x: 59.6 * window.TILE, y: 6.2 * window.TILE, w: 2.4 * window.TILE, h: 18, type: 'solid' }
+    ],
+    windZones: [
+      { x: 17.5 * window.TILE, y: 2.0 * window.TILE, w: 2.6 * window.TILE, h: 5.8 * window.TILE, fx: 95, fy: -135 },
+      { x: 37.4 * window.TILE, y: 1.8 * window.TILE, w: 3.0 * window.TILE, h: 5.8 * window.TILE, fx: 120, fy: -155 }
+    ],
+    hazards: [
+      { x: 8.6 * window.TILE, y: 7.72 * window.TILE, w: 1.5 * window.TILE, h: 14, kind: 'ice' },
+      { x: 14.5 * window.TILE, y: 7.62 * window.TILE, w: 1.15 * window.TILE, h: 18, kind: 'candle' },
+      { x: 25.4 * window.TILE, y: 7.66 * window.TILE, w: 1.5 * window.TILE, h: 16, kind: 'ember' },
+      { x: 29.8 * window.TILE, y: 7.72 * window.TILE, w: 1.5 * window.TILE, h: 14, kind: 'ice' },
+      { x: 44.8 * window.TILE, y: 7.62 * window.TILE, w: 1.15 * window.TILE, h: 18, kind: 'candle' },
+      { x: 49.4 * window.TILE, y: 7.66 * window.TILE, w: 1.5 * window.TILE, h: 16, kind: 'ember' }
+    ],
+    items: [
+      { id: 1001, x: 4.5 * window.TILE, y: 5.2 * window.TILE, kind: 'bauble', color: '#ffd166', status: 'world', respawnTimer: 0 },
+      { id: 1002, x: 8.1 * window.TILE, y: 3.9 * window.TILE, kind: 'gift', color: '#ff5d8f', status: 'world', respawnTimer: 0 },
+      { id: 1003, x: 14.7 * window.TILE, y: 4.0 * window.TILE, kind: 'bauble', color: '#72efdd', status: 'world', respawnTimer: 0 },
+      { id: 1004, x: 24.3 * window.TILE, y: 4.1 * window.TILE, kind: 'gift', color: '#56c2ff', status: 'world', respawnTimer: 0 },
+      { id: 1005, x: 27.9 * window.TILE, y: 2.8 * window.TILE, kind: 'bauble', color: '#c77dff', status: 'world', respawnTimer: 0 },
+      { id: 1006, x: 32.1 * window.TILE, y: 4.3 * window.TILE, kind: 'gift', color: '#9be564', status: 'world', respawnTimer: 0 },
+      { id: 1007, x: 44.4 * window.TILE, y: 3.7 * window.TILE, kind: 'bauble', color: '#ff8a5b', status: 'world', respawnTimer: 0 },
+      { id: 1008, x: 48.1 * window.TILE, y: 2.7 * window.TILE, kind: 'gift', color: '#f4c95d', status: 'world', respawnTimer: 0 },
+      { id: 1009, x: 52.1 * window.TILE, y: 4.0 * window.TILE, kind: 'bauble', color: '#4cc9f0', status: 'world', respawnTimer: 0 },
+      { id: 1010, x: 60.8 * window.TILE, y: 5.2 * window.TILE, kind: 'gift', color: '#ef476f', status: 'world', respawnTimer: 0 }
+    ],
+    heartBoxes: [
+      { id: 'hb10', x: 31.6 * window.TILE, y: 3.3 * window.TILE, w: 32, h: 32, opened: false, bump: 0 }
+    ],
+    candyBoost: { x: 43.8 * window.TILE, y: 3.7 * window.TILE, taken: false },
+    movers: [
+      { kind: 'drone', x: 24.0 * window.TILE, y: 2.4 * window.TILE, w: 38, h: 20, minX: 20.5 * window.TILE, maxX: 31.5 * window.TILE, speed: 122, dir: 1, phase: 0.4 },
+      { kind: 'bird', x: 45.0 * window.TILE, y: 2.3 * window.TILE, w: 36, h: 22, minX: 41.5 * window.TILE, maxX: 52.5 * window.TILE, speed: 130, dir: -1, phase: 1.3 },
+      { kind: 'drone', x: 60.5 * window.TILE, y: 2.5 * window.TILE, w: 38, h: 20, minX: 57.5 * window.TILE, maxX: 64.0 * window.TILE, speed: 126, dir: 1, phase: 2.1 }
     ]
   }
 ];
