@@ -167,6 +167,158 @@ window.__wichtelBooted = true;
   let teaHitState = null;
   let respawnGraceTimer = 0;
   let treeAnimState = null;
+  let finaleCelebration = null;
+
+  function startFinaleCelebration() {
+    if (SFX.finaleFanfare) SFX.finaleFanfare();
+    const viewW = getLogicViewW();
+    const colors = ['#ffd166', '#ff5d8f', '#4cc9f0', '#52b788', '#ffffff', '#ff9f1c'];
+    const particles = [];
+    const bursts = [
+      { cx: viewW * 0.25, cy: WORLD_H * 0.34, count: 55, delay: 0.0 },
+      { cx: viewW * 0.75, cy: WORLD_H * 0.32, count: 55, delay: 0.25 },
+      { cx: viewW * 0.50, cy: WORLD_H * 0.28, count: 80, delay: 0.50 }
+    ];
+    for (const b of bursts) {
+      for (let i = 0; i < b.count; i++) {
+        const angle = (Math.PI * 2 * i) / b.count + (Math.random() - 0.5) * 0.25;
+        const speed = 90 + Math.random() * 250;
+        particles.push({
+          x: b.cx,
+          y: b.cy,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 60,
+          size: 5 + Math.random() * 7,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          rot: Math.random() * Math.PI * 2,
+          vRot: (Math.random() - 0.5) * 9,
+          delay: b.delay,
+          life: 0,
+          maxLife: 2.2 + Math.random() * 1.4,
+          shape: i % 3 === 0 ? 'star' : 'rect'
+        });
+      }
+    }
+    finaleCelebration = {
+      timer: 0,
+      overlayDelay: 3.1,
+      overlayShown: false,
+      nextBurstTimer: 0.55,
+      particles,
+      colors
+    };
+  }
+
+  function updateFinaleCelebration(dt) {
+    if (!finaleCelebration) return;
+    const fc = finaleCelebration;
+    const viewW = getLogicViewW();
+    fc.timer += dt;
+    fc.nextBurstTimer -= dt;
+    if (fc.timer < 2.6 && fc.nextBurstTimer <= 0) {
+      fc.nextBurstTimer = 0.55 + Math.random() * 0.35;
+      const bx = viewW * (0.18 + Math.random() * 0.64);
+      const by = WORLD_H * (0.18 + Math.random() * 0.32);
+      for (let i = 0; i < 36; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 70 + Math.random() * 200;
+        fc.particles.push({
+          x: bx, y: by,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 40,
+          size: 4 + Math.random() * 6,
+          color: fc.colors[Math.floor(Math.random() * fc.colors.length)],
+          rot: Math.random() * Math.PI * 2,
+          vRot: (Math.random() - 0.5) * 8,
+          delay: 0,
+          life: 0,
+          maxLife: 1.8 + Math.random() * 1.1,
+          shape: i % 4 === 0 ? 'star' : 'rect'
+        });
+      }
+    }
+
+    for (let i = fc.particles.length - 1; i >= 0; i--) {
+      const p = fc.particles[i];
+      if (p.delay > 0) {
+        p.delay -= dt;
+        continue;
+      }
+      p.life += dt;
+      p.vy += 240 * dt;
+      p.vx *= 0.985;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.rot += p.vRot * dt;
+      if (p.life >= p.maxLife) {
+        fc.particles.splice(i, 1);
+      }
+    }
+
+    if (!fc.overlayShown && fc.timer >= fc.overlayDelay) {
+      fc.overlayShown = true;
+      const wt = document.getElementById('winTitle');
+      if (wt) wt.textContent = `Alle ${LEVELS.length} Level gemeistert!`;
+      winDetails.textContent = deaths === 0
+        ? `Perfekter Lauf durch alle ${LEVELS.length} Level mit allen ${MAX_LIVES} Herzen!`
+        : `Geschafft mit ${lives} übrigen ${lives === 1 ? 'Herz' : 'Herzen'}.`;
+      winOverlay.classList.add('show');
+    }
+  }
+
+  function drawFinaleCelebration(viewW) {
+    if (!finaleCelebration) return;
+    const fc = finaleCelebration;
+    ctx.save();
+    const pulse = 0.08 + 0.05 * Math.sin(fc.timer * 4);
+    ctx.fillStyle = `rgba(255, 215, 102, ${pulse})`;
+    ctx.fillRect(0, 0, viewW, WORLD_H);
+
+    for (const p of fc.particles) {
+      if (p.delay > 0) continue;
+      const alpha = Math.max(0, 1 - p.life / p.maxLife);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.fillStyle = p.color;
+      if (p.shape === 'star') {
+        ctx.beginPath();
+        for (let s = 0; s < 5; s++) {
+          const a1 = (s * 2 * Math.PI) / 5 - Math.PI / 2;
+          const a2 = a1 + Math.PI / 5;
+          ctx.lineTo(Math.cos(a1) * p.size, Math.sin(a1) * p.size);
+          ctx.lineTo(Math.cos(a2) * p.size * 0.45, Math.sin(a2) * p.size * 0.45);
+        }
+        ctx.closePath();
+        ctx.fill();
+      } else {
+        ctx.fillRect(-p.size * 0.6, -p.size * 0.35, p.size * 1.2, p.size * 0.7);
+      }
+      ctx.restore();
+    }
+
+    if (!fc.overlayShown) {
+      const bob = Math.sin(fc.timer * 6) * 6;
+      ctx.save();
+      ctx.translate(viewW / 2, WORLD_H * 0.24 + bob);
+      ctx.fillStyle = 'rgba(18, 12, 32, 0.85)';
+      ctx.strokeStyle = '#ffd166';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(-220, -34, 440, 68, 20);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#fff3b0';
+      ctx.font = 'bold 26px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`Alle ${LEVELS.length} Level geschafft!`, 0, 0);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
   let transitionState = null;
   let toastTimeout = null;
   let bannerTimeout = null;
@@ -610,18 +762,35 @@ window.__wichtelBooted = true;
       return { kind, x: Math.round(spot.x), y: Math.round(spot.y), taken: false };
     });
 
-    const cpRatio = level.id === 1 ? 0.44 : (level.id === 2 ? 0.41 : 0.39);
-    let cpX = Math.round(level.worldW * cpRatio);
-    const minGapFromHazard = 1.45 * TILE;
-    const minGapFromGap = 1.5 * TILE;
-    for (let attempt = 0; attempt < 18; attempt++) {
-      const hitsHazard = (level.hazards || []).some(h => Math.abs((h.x + h.w / 2) - cpX) < minGapFromHazard);
-      const onFloor = (level.platforms || []).some(p => p.y >= 7.9 * TILE && cpX >= p.x + 28 && cpX <= p.x + p.w - 28);
-      const nearEdge = (level.platforms || []).some(p => p.y >= 7.9 * TILE && (Math.abs(cpX - p.x) < minGapFromGap || Math.abs(cpX - (p.x + p.w)) < minGapFromGap));
-      if (onFloor && !hitsHazard && !nearEdge) break;
-      cpX -= 0.7 * TILE;
+    const hasFloor = (level.platforms || []).some(p => p.y >= 7.9 * TILE);
+    if (hasFloor) {
+      const cpRatio = level.id === 1 ? 0.44 : (level.id === 2 ? 0.41 : 0.39);
+      let cpX = Math.round(level.worldW * cpRatio);
+      const minGapFromHazard = 1.45 * TILE;
+      const minGapFromGap = 1.5 * TILE;
+      for (let attempt = 0; attempt < 18; attempt++) {
+        const hitsHazard = (level.hazards || []).some(h => Math.abs((h.x + h.w / 2) - cpX) < minGapFromHazard);
+        const onFloor = (level.platforms || []).some(p => p.y >= 7.9 * TILE && cpX >= p.x + 28 && cpX <= p.x + p.w - 28);
+        const nearEdge = (level.platforms || []).some(p => p.y >= 7.9 * TILE && (Math.abs(cpX - p.x) < minGapFromGap || Math.abs(cpX - (p.x + p.w)) < minGapFromGap));
+        if (onFloor && !hitsHazard && !nearEdge) break;
+        cpX -= 0.7 * TILE;
+      }
+      levelCheckpoints = [{ x: cpX, y: 7.05 * TILE, lit: false }];
+    } else {
+      // Levels ohne durchgehenden Boden (z.B. Level 8): auf der mittleren festen Plattform verankern
+      const solidPlats = (level.platforms || []).filter(p =>
+        p.type === 'solid' && !p.bridgeId && p.w >= 2.6 * TILE && p.x > 6 * TILE && p.x < level.worldW - 10 * TILE
+      );
+      const midX = level.worldW * 0.47;
+      let cpPlat = solidPlats.sort((a, b) => Math.abs((a.x + a.w / 2) - midX) - Math.abs((b.x + b.w / 2) - midX))[0];
+      if (!cpPlat) {
+        cpPlat = (level.platforms || []).find(p => p.type === 'solid' && !p.bridgeId) || { x: level.spawn.x, y: level.spawn.y + TILE, w: 2 * TILE };
+      }
+      const cpX = Math.round(cpPlat.x + cpPlat.w * 0.5);
+      // Der Laternenpfosten endet bei cp.y + 47 (cp.y + 42 + 5)
+      const cpY = Math.round(cpPlat.y - 47);
+      levelCheckpoints = [{ x: cpX, y: cpY, lit: false }];
     }
-    levelCheckpoints = [{ x: cpX, y: 7.05 * TILE, lit: false }];
     checkpoint = {
       x: level.spawn.x,
       y: level.spawn.y,
@@ -674,6 +843,7 @@ window.__wichtelBooted = true;
       transitionState = null;
       stageTransition.classList.remove('show');
       winOverlay.classList.remove('show');
+      finaleCelebration = null;
       loseOverlay.classList.remove('show');
       loadLevel(0);
     } else {
@@ -804,6 +974,7 @@ window.__wichtelBooted = true;
       return;
     }
 
+    updateFinaleCelebration(dt);
     if (treeAnimState) {
       applyPlayerPhysics(dt, false);
       treeAnimState.timer += dt;
@@ -830,13 +1001,8 @@ window.__wichtelBooted = true;
           SFX.levelClear();
           if (isFinal) {
             won = true;
-            const wt = document.getElementById('winTitle');
-            if (wt) wt.textContent = `Alle ${LEVELS.length} Level gemeistert!`;
-            winDetails.textContent = deaths === 0
-              ? `Perfekter Lauf durch alle ${LEVELS.length} Level mit allen ${MAX_LIVES} Herzen!`
-              : `Geschafft mit ${lives} übrigen ${lives === 1 ? 'Herz' : 'Herzen'}.`;
+            startFinaleCelebration();
             syncRunLockUI();
-            winOverlay.classList.add('show');
           } else if (currentLevelIdx + 1 < LEVELS.length) {
             startLevelTransition(currentLevelIdx + 1);
           }
@@ -2642,6 +2808,8 @@ window.__wichtelBooted = true;
       ctx.fillRect(0, 0, viewW, WORLD_H);
     }
 
+    drawFinaleCelebration(viewW);
+
     ctx.restore();
   }
 
@@ -2719,6 +2887,7 @@ window.__wichtelBooted = true;
           transitionState = null;
           stageTransition.classList.remove('show');
           winOverlay.classList.remove('show');
+      finaleCelebration = null;
           loseOverlay.classList.remove('show');
           startOverlay.classList.remove('show');
           gameStarted = true;
