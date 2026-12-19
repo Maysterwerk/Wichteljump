@@ -223,9 +223,9 @@ window.LEVELS = [
     id: 5,
     name: 'Level 5: Plätzchen-Werkstatt',
     worldW: 58 * window.TILE,
-    bgTop: '#1f1410',
-    bgMid: '#332018',
-    bgBot: '#462b1f',
+    bgTop: '#cfeaf2',
+    bgMid: '#f4eadc',
+    bgBot: '#e3ccb2',
     spawn: { x: 1.2 * window.TILE, y: 7 * window.TILE },
     tree: { x: 54.8 * window.TILE, y: 5.7 * window.TILE, w: 68, h: 112 },
     platforms: [

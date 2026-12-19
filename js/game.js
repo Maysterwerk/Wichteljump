@@ -1522,29 +1522,108 @@ window.__wichtelBooted = true;
         ctx.fillRect(bx + 210, WORLD_H - 80, 44, 32);
       }
     } else if (level.id === 5) {
-      const bakeSpacing = 420;
-      const bakeOff = -(cameraX * 0.3) % bakeSpacing;
+      const nowF = performance.now() * 0.002;
+      // Soft oven glow near floor
+      const floorGlow = ctx.createLinearGradient(0, WORLD_H - 130, 0, WORLD_H);
+      floorGlow.addColorStop(0, 'rgba(255, 140, 62, 0)');
+      floorGlow.addColorStop(1, 'rgba(255, 130, 50, 0.22)');
+      ctx.fillStyle = floorGlow;
+      ctx.fillRect(0, WORLD_H - 130, viewW, 130);
+
+      // Large bright frosted kitchen windows + bakery silhouettes (star/tree/heart cutters)
+      const bakeSpacing = 440;
+      const bakeOff = -(cameraX * 0.28) % bakeSpacing;
       for (let kx = bakeOff - bakeSpacing; kx < viewW + bakeSpacing; kx += bakeSpacing) {
+        // Frosted daylight kitchen window
         ctx.save();
-        ctx.translate(kx + 80, 92);
-        ctx.fillStyle = 'rgba(120, 82, 56, 0.35)';
-        ctx.fillRect(0, 0, 220, 12);
-        ctx.fillRect(0, 74, 220, 10);
-        ctx.strokeStyle = 'rgba(244, 201, 93, 0.38)';
-        ctx.lineWidth = 2.2;
+        ctx.translate(kx + 42, 46);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
         ctx.beginPath();
-        ctx.arc(54, 44, 16, 0, Math.PI * 2);
+        ctx.roundRect(0, 0, 150, 116, 10);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(182, 148, 118, 0.7)';
+        ctx.lineWidth = 6;
         ctx.stroke();
+        ctx.lineWidth = 3;
         ctx.beginPath();
-        ctx.roundRect(126, 28, 32, 32, 6);
+        ctx.moveTo(75, 0);
+        ctx.lineTo(75, 116);
+        ctx.moveTo(0, 58);
+        ctx.lineTo(150, 58);
         ctx.stroke();
-        ctx.fillStyle = 'rgba(255, 248, 235, 0.24)';
-        for (let i = 0; i < 6; i++) {
-          ctx.beginPath();
-          ctx.arc(28 + i * 32, 118 + (i % 3) * 18, 2.2, 0, Math.PI * 2);
-          ctx.fill();
-        }
         ctx.restore();
+
+        // Warm bakery shelf with cookie-cutter silhouettes (star, heart, tree)
+        ctx.save();
+        ctx.translate(kx + 225, 102);
+        ctx.fillStyle = 'rgba(186, 142, 102, 0.65)';
+        ctx.beginPath();
+        ctx.roundRect(0, 0, 175, 10, 4);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.roundRect(0, 74, 175, 10, 4);
+        ctx.fill();
+
+        // Star cutter silhouette
+        ctx.strokeStyle = 'rgba(165, 110, 78, 0.55)';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        for (let i = 0; i < 10; i++) {
+          const ang = -Math.PI / 2 + (i * Math.PI) / 5;
+          const r = i % 2 === 0 ? 18 : 8;
+          const sx = 38 + Math.cos(ang) * r;
+          const sy = 42 + Math.sin(ang) * r;
+          if (i === 0) ctx.moveTo(sx, sy);
+          else ctx.lineTo(sx, sy);
+        }
+        ctx.closePath();
+        ctx.stroke();
+
+        // Tree cutter silhouette
+        ctx.beginPath();
+        ctx.moveTo(96, 20);
+        ctx.lineTo(112, 42);
+        ctx.lineTo(104, 42);
+        ctx.lineTo(116, 62);
+        ctx.lineTo(76, 62);
+        ctx.lineTo(88, 42);
+        ctx.lineTo(80, 42);
+        ctx.closePath();
+        ctx.stroke();
+
+        // Heart cutter silhouette
+        ctx.beginPath();
+        ctx.moveTo(148, 56);
+        ctx.bezierCurveTo(132, 44, 134, 26, 148, 36);
+        ctx.bezierCurveTo(162, 26, 164, 44, 148, 56);
+        ctx.stroke();
+
+        // Warm oven front below shelf
+        ctx.fillStyle = 'rgba(255, 145, 70, 0.22)';
+        ctx.beginPath();
+        ctx.roundRect(22, 128, 130, 88, 10);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(148, 92, 62, 0.45)';
+        ctx.lineWidth = 4;
+        ctx.stroke();
+        const oGlow = ctx.createRadialGradient(87, 174, 6, 87, 174, 64);
+        oGlow.addColorStop(0, `rgba(255, 152, 68, ${0.42 + Math.sin(nowF * 2.2) * 0.08})`);
+        oGlow.addColorStop(1, 'rgba(255, 152, 68, 0)');
+        ctx.fillStyle = oGlow;
+        ctx.beginPath();
+        ctx.arc(87, 174, 64, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Gently drifting flour dust
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+      for (const s of snowflakes) {
+        const fx = ((s.x * 1.15 - cameraX * 0.12) % viewW + viewW) % viewW;
+        const fy = (s.y * 0.92 + performance.now() * 0.018 * (s.speed * 0.02 + 0.6)) % WORLD_H;
+        ctx.beginPath();
+        ctx.arc(fx, fy, Math.max(1.4, s.r * 1.05), 0, Math.PI * 2);
+        ctx.fill();
       }
     } else {
       const nowF = performance.now() * 0.005;
@@ -1655,6 +1734,31 @@ window.__wichtelBooted = true;
         ctx.beginPath();
         ctx.roundRect(p.x - 1, p.y - 1, p.w + 2, 7, [4, 4, 2, 2]);
         ctx.fill();
+      } else if (level.id === 5) {
+        const g = ctx.createLinearGradient(0, p.y, 0, p.y + p.h);
+        g.addColorStop(0, '#e3bc8c');
+        g.addColorStop(0.35, '#c9945c');
+        g.addColorStop(1, '#9c6b3b');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.roundRect(p.x, p.y, p.w, p.h, 5);
+        ctx.fill();
+        // Glossy white sugar icing layer with drips
+        ctx.fillStyle = '#fffaf4';
+        ctx.beginPath();
+        ctx.roundRect(p.x - 1, p.y - 1, p.w + 2, 7, [5, 5, 2, 2]);
+        ctx.fill();
+        for (let dx = p.x + 12; dx < p.x + p.w - 10; dx += 26) {
+          ctx.beginPath();
+          ctx.arc(dx, p.y + 6.5, 4.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(p.x + 6, p.y + 1.5);
+        ctx.lineTo(p.x + p.w - 6, p.y + 1.5);
+        ctx.stroke();
       } else {
         const g = ctx.createLinearGradient(0, p.y, 0, p.y + p.h);
         g.addColorStop(0, '#8d5f3c');
