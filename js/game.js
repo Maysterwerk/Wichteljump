@@ -46,6 +46,7 @@ window.__wichtelBooted = true;
   const livesRowEl = document.getElementById('livesRow');
   const scoreHudEl = document.getElementById('scoreHud');
   const highScoreListEl = document.getElementById('highScoreList');
+  const menuHighScoreListEl = document.getElementById('menuHighScoreList');
   let score = 0;
   let starsCollected = 0;
   let levelStars = [];
@@ -71,16 +72,24 @@ window.__wichtelBooted = true;
   }
 
   function renderHighScores(list) {
-    if (!highScoreListEl) return;
-    if (!list || list.length === 0) {
-      highScoreListEl.innerHTML = '<div style="text-align:center;color:#94a3b8;">Noch keine Highscores</div>';
-      return;
-    }
     const diffNames = { very_easy: 'Sehr einfach', easy: 'Entspannt', normal: 'Normal', hard: 'Knackig' };
-    highScoreListEl.innerHTML = '<div style="font-weight:700;color:#ffd166;margin-bottom:6px;text-align:center;">🏆 Bestenliste</div>' +
-      list.map((e, i) => `<div style="display:flex;justify-content:space-between;padding:2px 0;border-bottom:1px solid rgba(255,255,255,0.08);"><span>${i + 1}. <strong>${e.score}</strong> Pkt</span><span style="color:#cbd5e1;">⭐ ${e.stars || 0} · ${diffNames[e.diff] || e.diff} · ${e.date || ''}</span></div>`).join('');
+    const html = (!list || list.length === 0)
+      ? '<div style="text-align:center;color:#94a3b8;">Noch keine Highscores</div>'
+      : '<div style="font-weight:700;color:#ffd166;margin-bottom:6px;text-align:center;">🏆 Bestenliste</div>' +
+        list.map((e, i) => `<div style="display:flex;justify-content:space-between;padding:2px 0;border-bottom:1px solid rgba(255,255,255,0.08);"><span>${i + 1}. <strong>${e.score}</strong> Pkt</span><span style="color:#cbd5e1;">⭐ ${e.stars || 0} · ${diffNames[e.diff] || e.diff} · ${e.date || ''}</span></div>`).join('');
+    if (highScoreListEl) highScoreListEl.innerHTML = html;
+    if (menuHighScoreListEl) menuHighScoreListEl.innerHTML = html;
   }
+
   const startOverlay = document.getElementById('startOverlay');
+  const levelClearOverlay = document.getElementById('levelClearOverlay');
+  const levelClearTitle = document.getElementById('levelClearTitle');
+  const levelClearDetails = document.getElementById('levelClearDetails');
+  const nextLevelBtn = document.getElementById('nextLevelBtn');
+  const levelClearScoresBtn = document.getElementById('levelClearScoresBtn');
+  const scoreMenuBtn = document.getElementById('scoreMenuBtn');
+  const scoreOverlay = document.getElementById('scoreOverlay');
+  const closeScoreBtn = document.getElementById('closeScoreBtn');
   const winOverlay = document.getElementById('winOverlay');
   const loseOverlay = document.getElementById('loseOverlay');
   const winDetails = document.getElementById('winDetails');
@@ -93,6 +102,16 @@ window.__wichtelBooted = true;
   const soundBtn = document.getElementById('soundBtn');
   const soundIcon = document.getElementById('soundIcon');
   const soundLabel = document.getElementById('soundLabel');
+
+  let overlayGuardUntil = 0;
+  function showOverlayWithGuard(el, guardMs = 380) {
+    if (!el) return;
+    overlayGuardUntil = performance.now() + guardMs;
+    el.classList.add('show');
+  }
+  function isOverlayGuarded() {
+    return performance.now() < overlayGuardUntil;
+  }
 
   let currentDiff = 'normal';
   let MAX_LIVES = DIFFICULTIES[currentDiff].maxLives;
@@ -310,7 +329,7 @@ window.__wichtelBooted = true;
         ? `+${heartBonus} Herz-Bonus (${lives}×25), +${perfectBonus} Perfekt-Bonus`
         : `+${heartBonus} Herz-Bonus (${lives}×25)`;
       winDetails.textContent = `Endstand: ${score} Punkte (${bonusText}) · ${starsCollected} Goldsterne gesammelt!`;
-      winOverlay.classList.add('show');
+      showOverlayWithGuard(winOverlay);
     }
   }
 
@@ -825,7 +844,6 @@ window.__wichtelBooted = true;
     });
 
     if (level.vertical) {
-      // Checkpoint auf dem mittleren Hauptast
       const cpPlat = (level.platforms || []).find(p => p.type === 'solid' && !p.bridgeId && p.w >= 5 * TILE) || level.platforms[0];
       const cpX = Math.round(cpPlat.x + cpPlat.w * 0.35);
       const cpY = Math.round(cpPlat.y - 47);
@@ -871,7 +889,6 @@ window.__wichtelBooted = true;
     activePowerups.candy = 0;
     if (level.candyBoost) level.candyBoost.taken = false;
 
-    // Goldsterne zum Punktesammeln über sicheren Plattformen platzieren
     levelStars = [];
     for (const p of (level.platforms || [])) {
       if (p.type === 'spring' || p.bridgeId) continue;
@@ -907,19 +924,22 @@ window.__wichtelBooted = true;
 
   function startLevelTransition(nextIdx) {
     const nextLvl = LEVELS[nextIdx];
-    transitionTitle.textContent = nextLvl.name;
     const lvlHeartBonus = lives * 5;
     score += lvlHeartBonus;
+    if (lives < MAX_LIVES) {
+      lives++;
+      SFX.heartUp();
+    }
     updateHUD();
-    transitionSub.textContent = `Level-Bonus: +${lvlHeartBonus} Pkt (${lives} Herzen × 5) · Gesamt: ${score} Pkt`;
-    stageTransition.classList.add('show');
+    if (levelClearTitle) levelClearTitle.textContent = `${level.name} geschafft!`;
+    if (levelClearDetails) {
+      levelClearDetails.textContent = `Herz-Bonus: +${lvlHeartBonus} Pkt · +1 Herz regeneriert · Gesamt: ${score} Pkt · Als Nächstes: ${nextLvl.name}`;
+    }
     transitionState = {
-      timer: 0,
-      fadeInEnd: 0.45,
-      swapDone: false,
       nextIdx,
-      duration: 1.55
+      waiting: true
     };
+    showOverlayWithGuard(levelClearOverlay);
   }
 
   function resetRun(fullReset = false) {
@@ -932,6 +952,7 @@ window.__wichtelBooted = true;
       starsCollected = 0;
       transitionState = null;
       stageTransition.classList.remove('show');
+      if (levelClearOverlay) levelClearOverlay.classList.remove('show');
       winOverlay.classList.remove('show');
       finaleCelebration = null;
       loseOverlay.classList.remove('show');
@@ -993,14 +1014,46 @@ window.__wichtelBooted = true;
     startOverlay.classList.add('show');
   });
 
+  if (nextLevelBtn) {
+    nextLevelBtn.addEventListener('click', () => {
+      if (isOverlayGuarded() || !transitionState) return;
+      const nextIdx = transitionState.nextIdx;
+      transitionState = null;
+      if (levelClearOverlay) levelClearOverlay.classList.remove('show');
+      loadLevel(nextIdx);
+    });
+  }
+  if (levelClearScoresBtn) {
+    levelClearScoresBtn.addEventListener('click', () => {
+      if (isOverlayGuarded()) return;
+      renderHighScores(loadHighScores());
+      showOverlayWithGuard(scoreOverlay, 150);
+    });
+  }
+  if (scoreMenuBtn && scoreOverlay) {
+    scoreMenuBtn.addEventListener('click', () => {
+      renderHighScores(loadHighScores());
+      showOverlayWithGuard(scoreOverlay, 150);
+    });
+  }
+  if (closeScoreBtn && scoreOverlay) {
+    closeScoreBtn.addEventListener('click', () => scoreOverlay.classList.remove('show'));
+  }
+
   document.getElementById('restartBtn').addEventListener('click', () => {
     resetRun(true);
     gameStarted = false;
     syncRunLockUI();
     startOverlay.classList.add('show');
   });
-  document.getElementById('playAgainBtn').addEventListener('click', () => resetRun(true));
-  document.getElementById('retryBtn').addEventListener('click', () => resetRun(true));
+  document.getElementById('playAgainBtn').addEventListener('click', () => {
+    if (isOverlayGuarded()) return;
+    resetRun(true);
+  });
+  document.getElementById('retryBtn').addEventListener('click', () => {
+    if (isOverlayGuarded()) return;
+    resetRun(true);
+  });
 
   function updateCamera(dt, viewW) {
     const wh = getWorldH();
@@ -1056,23 +1109,7 @@ window.__wichtelBooted = true;
     if (respawnGraceTimer > 0) respawnGraceTimer = Math.max(0, respawnGraceTimer - dt);
     if (!gameStarted || lost) return;
 
-    if (transitionState) {
-      transitionState.timer += dt;
-      if (!transitionState.swapDone && transitionState.timer >= transitionState.fadeInEnd) {
-        transitionState.swapDone = true;
-        if (lives < MAX_LIVES) {
-          lives++;
-          SFX.heartUp();
-          showToast('Level geschafft · +1 Herz zurückgewonnen!');
-        }
-        loadLevel(transitionState.nextIdx);
-      }
-      if (transitionState.timer >= transitionState.fadeInEnd + 0.55) {
-        stageTransition.classList.remove('show');
-      }
-      if (transitionState.timer >= transitionState.duration) {
-        transitionState = null;
-      }
+    if (transitionState && transitionState.waiting) {
       return;
     }
 
@@ -1128,7 +1165,7 @@ window.__wichtelBooted = true;
           const loseDetails = document.getElementById('loseDetails');
           if (loseDetails) loseDetails.textContent = `Alle ${MAX_LIVES} Herzen sind verbraucht. Versuch es gleich noch einmal!`;
           syncRunLockUI();
-          loseOverlay.classList.add('show');
+          showOverlayWithGuard(loseOverlay);
           return;
         }
         if (DIFFICULTIES[currentDiff].keepCarriedOnRespawn) {
@@ -1769,7 +1806,6 @@ window.__wichtelBooted = true;
     ctx.fillRect(0, 0, viewW, WORLD_H);
 
     if (level.id === 9) {
-      // Hintergrund für Level 9: Riesiger Baumstamm + fallende Lichtfunken
       const nowF = performance.now() * 0.002;
       const trunkScreenX = level.worldW * 0.5 - cameraX;
       ctx.save();
@@ -1781,7 +1817,6 @@ window.__wichtelBooted = true;
       ctx.fillStyle = tg;
       ctx.fillRect(trunkScreenX - 108, 0, 216, WORLD_H);
 
-      // Rindenstruktur im Parallax
       const barkOff = -(cameraY * 0.9) % 80;
       ctx.strokeStyle = 'rgba(20, 10, 4, 0.32)';
       ctx.lineWidth = 4;
@@ -1795,7 +1830,6 @@ window.__wichtelBooted = true;
         ctx.lineTo(trunkScreenX + 66, by + 50);
         ctx.stroke();
       }
-      // Goldene Glühwürmchen / Funken
       ctx.fillStyle = 'rgba(255, 224, 140, 0.65)';
       for (const s of snowflakes) {
         const sx = ((s.x * 0.7 - cameraX * 0.2) % viewW + viewW) % viewW;
@@ -1810,7 +1844,6 @@ window.__wichtelBooted = true;
     }
 
     if (level.id === 10) {
-      // Polarlichter + Schneestadt-Dächer im Hintergrund
       const nowA = performance.now() * 0.001;
       for (let i = 0; i < 3; i++) {
         ctx.save();
@@ -2195,7 +2228,6 @@ window.__wichtelBooted = true;
       ctx.beginPath();
       ctx.roundRect(p.x, p.y, p.w, p.h, 6);
       ctx.fill();
-      // Moos-/Tannen-Oberseite
       ctx.fillStyle = p.bridgeId ? '#f4c95d' : (p.type === 'crumbly' ? '#c8a86a' : '#2d7a4f');
       ctx.beginPath();
       ctx.roundRect(p.x + 2, p.y - 2, p.w - 4, 7, 4);
@@ -2204,7 +2236,6 @@ window.__wichtelBooted = true;
       return;
     }
     if (p.bridgeId && p.active) {
-      // Leuchtende Holz-/Gold-Brücke mit Geländerpfosten & Lichtern
       const glow = ctx.createLinearGradient(0, p.y - 8, 0, p.y + p.h + 4);
       glow.addColorStop(0, 'rgba(255, 224, 125, 0.28)');
       glow.addColorStop(1, 'rgba(244, 201, 93, 0)');
@@ -2219,7 +2250,6 @@ window.__wichtelBooted = true;
       ctx.beginPath(); ctx.roundRect(p.x, p.y, p.w, p.h, 5); ctx.fill();
       ctx.strokeStyle = '#fff6cc'; ctx.lineWidth = 1.6; ctx.stroke();
 
-      // Geländer & Glühbirnen
       ctx.strokeStyle = 'rgba(255, 240, 179, 0.65)';
       ctx.lineWidth = 2;
       ctx.beginPath();
@@ -2425,7 +2455,6 @@ window.__wichtelBooted = true;
       return;
     }
     if (h.kind === 'ember') {
-      // Glutbett + lebendige Flammenzungen
       const glow = ctx.createRadialGradient(cx, baseY - 6, 3, cx, baseY - 6, h.w * 0.65);
       glow.addColorStop(0, 'rgba(255, 175, 55, 0.45)');
       glow.addColorStop(1, 'rgba(255, 70, 15, 0)');
@@ -2448,7 +2477,6 @@ window.__wichtelBooted = true;
         const fh = (14 + (i % 2) * 6) * pulse;
         const fw = (7.5 - Math.abs(frac) * 3.5) * pulse;
 
-        // Äußere Flamme (Rot-Orange)
         ctx.fillStyle = '#ff541e';
         ctx.beginPath();
         ctx.moveTo(fx - fw, baseY);
@@ -2457,7 +2485,6 @@ window.__wichtelBooted = true;
         ctx.closePath();
         ctx.fill();
 
-        // Innere Flamme (Goldgelb)
         ctx.fillStyle = '#ffd15c';
         ctx.beginPath();
         ctx.moveTo(fx - fw * 0.52, baseY);
@@ -2469,7 +2496,6 @@ window.__wichtelBooted = true;
       return;
     }
     if (h.kind === 'ice') {
-      // Glitzernde Eispfütze mit Rissen, Glanzstreifen & kleinen Eiszacken
       const ig = ctx.createRadialGradient(cx, baseY - 2, 3, cx, baseY, h.w * 0.56);
       ig.addColorStop(0, '#eefaff');
       ig.addColorStop(0.45, '#8ee0ff');
@@ -2482,7 +2508,6 @@ window.__wichtelBooted = true;
       ctx.lineWidth = 1.4;
       ctx.stroke();
 
-      // Glanzlinien
       ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
       ctx.lineWidth = 1.8;
       ctx.beginPath();
@@ -2492,7 +2517,6 @@ window.__wichtelBooted = true;
       ctx.lineTo(cx + h.w * 0.26, baseY - 2);
       ctx.stroke();
 
-      // Kleine Eiskristalle am Rand
       for (let i = 0; i < 3; i++) {
         const kx = cx + (i - 1) * (h.w * 0.26);
         const twinkle = 0.65 + Math.sin(nowT * 3 + i * 2 + h.x) * 0.35;
@@ -2507,7 +2531,6 @@ window.__wichtelBooted = true;
       return;
     }
     if (h.kind === 'jam') {
-      // Klebriger Erdbeer-Marmeladenklecks mit Glanzpunkten & Kern-Tupfern
       const jg = ctx.createRadialGradient(cx, baseY - 2, 3, cx, baseY, h.w * 0.58);
       jg.addColorStop(0, '#ff6b8b');
       jg.addColorStop(0.55, '#d61c4e');
@@ -2516,19 +2539,16 @@ window.__wichtelBooted = true;
       ctx.beginPath();
       ctx.ellipse(cx, baseY + 1, h.w * 0.54, 7.2, 0, 0, Math.PI * 2);
       ctx.fill();
-      // Seitliche Klecks-Tropfen
       ctx.beginPath();
       ctx.arc(cx - h.w * 0.42, baseY + 2, 5.2, 0, Math.PI * 2);
       ctx.arc(cx + h.w * 0.43, baseY + 1, 4.4, 0, Math.PI * 2);
       ctx.fill();
 
-      // Glanz-Highlight
       ctx.fillStyle = 'rgba(255, 225, 232, 0.55)';
       ctx.beginPath();
       ctx.ellipse(cx - h.w * 0.14, baseY - 2, h.w * 0.18, 2.2, -0.15, 0, Math.PI * 2);
       ctx.fill();
 
-      // Kleine Erdbeerkerne
       ctx.fillStyle = 'rgba(255, 232, 163, 0.72)';
       for (let i = 0; i < 5; i++) {
         const kx = cx + (i - 2) * (h.w * 0.14);
@@ -2539,7 +2559,6 @@ window.__wichtelBooted = true;
       }
       return;
     }
-    // Tee-Pfütze mit glänzendem Rand
     const pg = ctx.createRadialGradient(cx, baseY, 3, cx, baseY, h.w * 0.58);
     pg.addColorStop(0, '#d97236');
     pg.addColorStop(0.55, '#96381b');
@@ -2552,7 +2571,6 @@ window.__wichtelBooted = true;
     ctx.lineWidth = 1.2;
     ctx.stroke();
 
-    // Aufsteigender Dampf aus der Tee-Pfütze
     ctx.save();
     for (let s = 0; s < 3; s++) {
       const phase = (nowT * 0.55 + s * 0.37 + h.x * 0.01) % 1;
@@ -2567,7 +2585,6 @@ window.__wichtelBooted = true;
     }
     ctx.restore();
 
-    // Umgekippte / dampfende Teetasse am Rand der Pfütze
     const cupX = h.x + h.w * 0.22;
     const cupY = baseY - 6;
     ctx.save();
@@ -2649,7 +2666,6 @@ window.__wichtelBooted = true;
       ctx.save();
       ctx.translate(sw.x, sw.y);
 
-      // Holz-Steuerkasten / Sockel
       ctx.fillStyle = '#3b2414';
       ctx.strokeStyle = '#7a5230';
       ctx.lineWidth = 2;
@@ -2658,19 +2674,16 @@ window.__wichtelBooted = true;
       ctx.fill();
       ctx.stroke();
 
-      // Metall-Platte oben
       ctx.fillStyle = '#64748b';
       ctx.beginPath();
       ctx.roundRect(-10, 1, 20, 5, 2);
       ctx.fill();
 
-      // Kipp-Hebel (links = aus, rechts = an)
       ctx.save();
       ctx.translate(0, 2);
       ctx.rotate(sw.active ? 0.58 : -0.58);
       ctx.fillStyle = '#cbd5e1';
       ctx.fillRect(-2.5, -20, 5, 20);
-      // Hebel-Knauf
       ctx.fillStyle = sw.active ? '#22c55e' : '#ef4444';
       ctx.strokeStyle = '#fff';
       ctx.lineWidth = 1.6;
@@ -2680,7 +2693,6 @@ window.__wichtelBooted = true;
       ctx.stroke();
       ctx.restore();
 
-      // Kleine Status-LED im Kasten
       const ledColor = sw.active ? '#4ade80' : '#f87171';
       ctx.fillStyle = ledColor;
       ctx.beginPath();
@@ -2977,6 +2989,8 @@ window.__wichtelBooted = true;
         lost = false;
         lives = MAX_LIVES;
         finaleCelebration = null;
+        transitionState = null;
+        if (levelClearOverlay) levelClearOverlay.classList.remove('show');
         winOverlay.classList.remove('show');
         loseOverlay.classList.remove('show');
         startOverlay.classList.remove('show');
@@ -2992,8 +3006,10 @@ window.__wichtelBooted = true;
     closeLevelBtn.addEventListener('click', () => levelOverlay.classList.remove('show'));
   }
 
+  renderHighScores(loadHighScores());
+
   const verTag = document.getElementById('verTag');
-  if (verTag) verTag.textContent = `v39 · ${LEVELS.length} Level geladen`;
+  if (verTag) verTag.textContent = `v40 · ${LEVELS.length} Level geladen`;
 
   loadLevel(0);
   syncRunLockUI();
