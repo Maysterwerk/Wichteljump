@@ -1189,7 +1189,15 @@ window.__wichtelBooted = true;
     }
 
     for (const h of level.hazards) {
-      if (hit(player, h)) {
+      const shrinkX = h.kind === 'candle' ? h.w * 0.34 : (h.kind === 'ember' ? h.w * 0.24 : h.w * 0.26);
+      const shrinkTop = h.kind === 'candle' ? 6 : (h.kind === 'ember' ? 4 : 3);
+      const hbox = {
+        x: h.x + shrinkX,
+        y: h.y + shrinkTop,
+        w: Math.max(8, h.w - shrinkX * 2),
+        h: Math.max(6, h.h - shrinkTop)
+      };
+      if (hit(player, hbox)) {
         if (h.kind === 'jam') {
           player.vx *= 0.45;
           if (!player._jamToastCd || player._jamToastCd <= 0) {
@@ -1205,10 +1213,39 @@ window.__wichtelBooted = true;
     if (player._jamToastCd > 0) player._jamToastCd = Math.max(0, player._jamToastCd - dt);
 
     if (!DIFFICULTIES[currentDiff].disableMovers) {
-      for (const m of (level.movers || [])) {
+      for (let i = (level.movers || []).length - 1; i >= 0; i--) {
+        const m = level.movers[i];
+        if (m.stomped) {
+          m.stompTimer = (m.stompTimer || 0) + dt;
+          m.y += 140 * dt;
+          if (m.stompTimer > 0.35) level.movers.splice(i, 1);
+          continue;
+        }
         const bobY = (m.kind === 'bird' || m.kind === 'bat' || m.kind === 'drone') ? Math.sin(performance.now() * 0.007 + m.phase) * 8 : 0;
-        const box = { x: m.x + 3, y: m.y + bobY + 2, w: m.w - 6, h: m.h - 4 };
+        const box = { x: m.x + 6, y: m.y + bobY + 4, w: m.w - 12, h: m.h - 6 };
         if (hit(player, box)) {
+          const playerBottom = player.y + player.h;
+          const stompLine = m.y + bobY + m.h * 0.52;
+          const isStomp = player.vy > 0 && playerBottom <= stompLine && (player.x + player.w - 4) > m.x && (player.x + 4) < (m.x + m.w);
+          if (isStomp) {
+            m.stomped = true;
+            m.stompTimer = 0;
+            player.vy = -450;
+            player.onGround = false;
+            player.scaleX = 1.24;
+            player.scaleY = 0.78;
+            if (SFX.stomp) SFX.stomp();
+            triggerShake(2.2, 0.09);
+            spawnParticles(m.x + m.w / 2, m.y + bobY + m.h / 2, 14, {
+              color: '#ffd166',
+              speedMin: 35,
+              speedMax: 125,
+              gravity: 160
+            });
+            const label = m.kind === 'drone' ? 'Drohne' : (m.kind === 'bat' ? 'Fledermaus' : (m.kind === 'bird' ? 'Eule' : 'Maus'));
+            showToast(`✨ ${label} erwischt!`);
+            continue;
+          }
           startTeaHitSequence(m.kind);
           return;
         }
@@ -2276,13 +2313,46 @@ window.__wichtelBooted = true;
       return;
     }
     if (h.kind === 'ember') {
-      ctx.fillStyle = '#2b1919';
-      ctx.beginPath(); ctx.ellipse(cx, baseY + 1, h.w * 0.52, 6.5, 0, 0, Math.PI * 2); ctx.fill();
-      for (let i = 0; i < 6; i++) {
-        const ox = (i - 2.5) * (h.w * 0.14);
-        const pulse = 0.6 + Math.sin(nowT * 2.2 + i * 1.7 + h.x) * 0.4;
-        ctx.fillStyle = `rgba(255, ${Math.round(90 + pulse * 105)}, 30, ${0.75 + pulse * 0.25})`;
-        ctx.beginPath(); ctx.ellipse(cx + ox, baseY - 1 - (i % 2) * 1.8, 5.5, 3.2, 0.2, 0, Math.PI * 2); ctx.fill();
+      // Glutbett + lebendige Flammenzungen
+      const glow = ctx.createRadialGradient(cx, baseY - 6, 3, cx, baseY - 6, h.w * 0.65);
+      glow.addColorStop(0, 'rgba(255, 175, 55, 0.45)');
+      glow.addColorStop(1, 'rgba(255, 70, 15, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(cx, baseY - 6, h.w * 0.65, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#241414';
+      ctx.beginPath();
+      ctx.ellipse(cx, baseY + 1, h.w * 0.48, 6.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      const flameCount = 5;
+      for (let i = 0; i < flameCount; i++) {
+        const frac = (i / (flameCount - 1)) - 0.5;
+        const fx = cx + frac * (h.w * 0.72);
+        const pulse = 0.75 + Math.sin(nowT * 3.2 + i * 1.9 + h.x * 0.05) * 0.25;
+        const sway = Math.sin(nowT * 4.4 + i * 1.4 + h.x * 0.03) * 3.2;
+        const fh = (14 + (i % 2) * 6) * pulse;
+        const fw = (7.5 - Math.abs(frac) * 3.5) * pulse;
+
+        // Äußere Flamme (Rot-Orange)
+        ctx.fillStyle = '#ff541e';
+        ctx.beginPath();
+        ctx.moveTo(fx - fw, baseY);
+        ctx.quadraticCurveTo(fx - fw * 1.1, baseY - fh * 0.62, fx + sway, baseY - fh);
+        ctx.quadraticCurveTo(fx + fw * 1.1, baseY - fh * 0.62, fx + fw, baseY);
+        ctx.closePath();
+        ctx.fill();
+
+        // Innere Flamme (Goldgelb)
+        ctx.fillStyle = '#ffd15c';
+        ctx.beginPath();
+        ctx.moveTo(fx - fw * 0.52, baseY);
+        ctx.quadraticCurveTo(fx - fw * 0.45, baseY - fh * 0.45, fx + sway * 0.55, baseY - fh * 0.72);
+        ctx.quadraticCurveTo(fx + fw * 0.45, baseY - fh * 0.45, fx + fw * 0.52, baseY);
+        ctx.closePath();
+        ctx.fill();
       }
       return;
     }
@@ -2447,8 +2517,9 @@ window.__wichtelBooted = true;
       const bobY = (m.kind === 'bird' || m.kind === 'bat' || m.kind === 'drone') ? Math.sin(performance.now() * 0.007 + m.phase) * 8 : 0;
       const mx = m.x + m.w / 2, my = m.y + bobY + m.h / 2;
       ctx.save();
+      if (m.stomped) ctx.globalAlpha = Math.max(0, 1 - (m.stompTimer || 0) / 0.35);
       ctx.translate(mx, my);
-      ctx.scale(m.dir, 1);
+      ctx.scale(m.dir, m.stomped ? 0.55 : 1);
       if (m.kind === 'mouse') {
         ctx.fillStyle = '#7c8798';
         ctx.beginPath(); ctx.ellipse(0, 2, 13, 8, 0, 0, Math.PI * 2); ctx.fill();
@@ -2694,7 +2765,7 @@ window.__wichtelBooted = true;
   }
 
   const verTag = document.getElementById('verTag');
-  if (verTag) verTag.textContent = `v36 · ${LEVELS.length} Level geladen`;
+  if (verTag) verTag.textContent = `v37 · ${LEVELS.length} Level geladen`;
 
   loadLevel(0);
   syncRunLockUI();
