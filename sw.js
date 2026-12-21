@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'wichtel-sprung-v41';
+const CACHE_VERSION = 'wichtel-sprung-v42';
 const STATIC_ASSETS = [
   './',
   './index.html',
@@ -6,6 +6,7 @@ const STATIC_ASSETS = [
   './js/config.js',
   './js/levels.js',
   './js/audio.js',
+  './js/sprites.js',
   './js/game.js',
   './manifest.webmanifest',
   './icon-192.png'
