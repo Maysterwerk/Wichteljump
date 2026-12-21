@@ -1,4 +1,4 @@
-window.APP_VERSION = 'v42';
+window.APP_VERSION = 'v43';
 window.TILE = 48;
 window.WORLD_H = 9 * window.TILE;
 window.DIFFICULTIES = {

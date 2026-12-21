@@ -885,7 +885,13 @@ window.__wichtelBooted = true;
     });
 
     if (level.vertical) {
-      const cpPlat = (level.platforms || []).find(p => p.type === 'solid' && !p.bridgeId && p.w >= 5 * TILE) || level.platforms[0];
+      const midY = wh * 0.5;
+      const midPlats = (level.platforms || []).filter(p =>
+        p.type === 'solid' && !p.bridgeId && p.w >= 4 * TILE && p.y < wh - 4 * TILE && p.y > 4.5 * TILE
+      );
+      const cpPlat = midPlats.sort((a, b) => Math.abs(a.y - midY) - Math.abs(b.y - midY))[0]
+        || (level.platforms || []).find(p => p.type === 'solid' && !p.bridgeId && p.y < wh - 4 * TILE && p.y > 4.5 * TILE)
+        || level.platforms[0];
       const cpX = Math.round(cpPlat.x + cpPlat.w * 0.35);
       const cpY = Math.round(cpPlat.y - 47);
       levelCheckpoints = [{ x: cpX, y: cpY, lit: false }];
